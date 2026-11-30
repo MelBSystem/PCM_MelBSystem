@@ -888,7 +888,7 @@ function relManut(mes,rg){
   const la=aba(LED_AB);const LL=la.linhas.filter(r=>ledIn(la,r)).sort((x,y)=>String(v(la,x,'Data')).localeCompare(String(v(la,y,'Data'))));
   const ltot=LL.reduce((s,r)=>s+(num(v(la,r,'Qtd'))||1),0);
   h+='<h2>Troca de refletores LED · '+LL.length+' registros · '+ltot+' refletores</h2>'+(LL.length?'<table><thead><tr><th style="width:9%">Data</th><th style="width:22%">Setor / local</th><th>Refletor</th><th style="width:7%">W</th><th style="width:6%">Qtd</th><th>Motivo</th><th style="width:12%">Responsável</th><th>Obs.</th></tr></thead><tbody>'+
-    LL.map(r=>'<tr><td>'+esc(br(v(la,r,'Data')))+'</td><td><b>'+esc(v(la,r,'Setor'))+'</b></td><td>'+esc(v(la,r,'Refletor'))+'</td><td>'+esc(v(la,r,'Potência'))+'</td><td>'+esc(v(la,r,'Qtd'))+'</td><td>'+esc(v(la,r,'Motivo'))+nFotosTxt(LED_AB,r)+'</td><td>'+esc(v(la,r,'Respons'))+'</td><td>'+esc(v(la,r,'Observ'))+'</td></tr>').join('')+'</tbody></table>':'<p>Nenhuma troca de LED neste período.</p>');
+    LL.map(r=>'<tr><td>'+esc(br(v(la,r,'Data')))+'</td><td><b>'+esc(v(la,r,'Setor'))+'</b></td><td>'+ledRefHtml(la,r)+'</td><td>'+esc(v(la,r,'Potência'))+'</td><td>'+esc(v(la,r,'Qtd'))+'</td><td>'+esc(v(la,r,'Motivo'))+nFotosTxt(LED_AB,r)+'</td><td>'+esc(v(la,r,'Respons'))+'</td><td>'+esc(v(la,r,'Observ'))+'</td></tr>').join('')+'</tbody></table>':'<p>Nenhuma troca de LED neste período.</p>');
   {const FT=LL.map(r=>fotosRel(LED_AB,la,r,'<b>'+esc(br(v(la,r,'Data')))+' · '+esc(v(la,r,'Setor'))+'</b>'+(v(la,r,'Refletor')?' — '+esc(v(la,r,'Refletor')):''))).join('');if(FT)h+='<div style="font-weight:bold;font-size:12px;margin-top:8px">Fotos · troca de LED</div>'+FT;}
   h+='<div class="ass"><div>Manutenção</div><div>Supervisor / PCM</div></div>';
   return {html:h,n:L.length+LL.length};
@@ -1165,6 +1165,9 @@ function lHist(V){
     if($('#hREd')){$('#hREd').onclick=()=>formHist(null,r);$('#hRDl').onclick=()=>excluirLinha('Histórico',r,'este registro de manutenção');}};
 }
 /* lista completa de equipamentos para o lançamento de manutenção (aba Equipamentos + demais abas) */
+/* ---- refletor no PDF: modelo instalado (da lista de peças) + identificação do ponto ---- */
+function ledRefHtml(a,r){const m=String(v(a,r,'Modelo instalado')||'').trim(),id=String(v(a,r,'Refletor')||'').trim();const mm=m.match(/^([A-Z]\d+)\s*·\s*(.*)$/);
+  const md=mm?mm[2]:m,cod=mm?mm[1]:'';if(!m)return esc(id);return '<b>'+esc(md)+'</b>'+(cod?' <small>('+esc(cod)+')</small>':'')+(id&&norm(id)!==norm(md)?'<br><small>'+esc(id)+'</small>':'');}
 /* ---- equipamentos com mais de uma unidade igual (coluna "Unidade" da aba Equip. planta: 01, 02…) ---- */
 const UN_STOP=new Set(['serra','peito','chifre','fita','balancim','insens','insensibilizador','zana','pneumatico','de','da','do','para']);
 function unChave(base){return norm(base).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=3&&!UN_STOP.has(w));}
@@ -1808,7 +1811,7 @@ function pdfLed(mes,L){
   const a=aba(LED_AB);const tot=L.reduce((s,r)=>s+(num(v(a,r,'Qtd'))||1),0);
   $('#print').innerHTML='<h1>Troca de refletores LED · '+esc(mes)+'</h1><div class="meta">PCM · '+L.length+' registros · '+tot+' refletores · emitido em '+esc(new Date().toLocaleString('pt-BR'))+'</div>'+
     '<table><thead><tr><th>Data</th><th>Setor / local</th><th>Refletor</th><th>W</th><th>Qtd</th><th>Motivo</th><th>Responsável</th><th>Obs.</th></tr></thead><tbody>'+
-    L.map(r=>'<tr><td>'+esc(br(v(a,r,'Data')))+'</td><td>'+esc(v(a,r,'Setor'))+'</td><td>'+esc(v(a,r,'Refletor'))+'</td><td>'+esc(v(a,r,'Potência'))+'</td><td>'+esc(v(a,r,'Qtd'))+'</td><td>'+esc(v(a,r,'Motivo'))+'</td><td>'+esc(v(a,r,'Respons'))+'</td><td>'+esc(v(a,r,'Observ'))+'</td></tr>').join('')+'</tbody></table>';
+    L.map(r=>'<tr><td>'+esc(br(v(a,r,'Data')))+'</td><td>'+esc(v(a,r,'Setor'))+'</td><td>'+ledRefHtml(a,r)+'</td><td>'+esc(v(a,r,'Potência'))+'</td><td>'+esc(v(a,r,'Qtd'))+'</td><td>'+esc(v(a,r,'Motivo'))+'</td><td>'+esc(v(a,r,'Respons'))+'</td><td>'+esc(v(a,r,'Observ'))+'</td></tr>').join('')+'</tbody></table>';
   pdfAbrir('Refletores_LED_'+mes.replace('/','_'));
 }
 
