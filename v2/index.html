@@ -189,7 +189,8 @@ body.esqon{overflow:hidden}
 .ftth img{width:100%;height:100%;object-fit:cover;flex:1;min-height:0}.ftth span{margin:auto}.ftth small{padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
 #print{display:none}
 @media print{
-  body{background:#fff!important;color:#000!important}
+  html,body{background:#fff!important;color:#000!important}
+  @page{size:A4;margin:12mm 10mm}
   #vApp,#vLogin,#sheet,#zoom,#toast,.fab,.selbar,#esqV,#mapV{display:none!important}
   #print{display:block!important;font:12px/1.35 Arial,Helvetica,sans-serif;color:#000}
   #print h1{font-size:18px;margin:0 0 2px}
@@ -199,8 +200,9 @@ body.esqon{overflow:hidden}
   #print th{background:#e8efe9}
   #print .g td{background:#f3f3f3;font-weight:700}
   #print .nok{color:#b3261e;font-weight:700}
-  #print .ass{margin-top:28px;display:flex;gap:40px}
-  #print .ass div{flex:1;border-top:1px solid #000;padding-top:4px;font-size:11px}
+  #print .ass{margin-top:30px;display:flex;gap:36px;break-inside:avoid;page-break-inside:avoid}
+  #print .ass div{flex:1;margin-top:90px;border-top:1px solid #000;padding-top:5px;font-size:12px;font-weight:700}
+  #print .ass small{display:block;font-weight:400;font-size:11px;margin-top:10px}
   @page{size:A4;margin:12mm}
 }
 
@@ -610,7 +612,12 @@ function regChave(nAba,r){
   return 'H:'+[v(a,r,'Data'),v(a,r,'Equipamento'),v(a,r,'Defeito','Descrição','Serviço')].map(x=>String(x||'').trim()).join('|');
 }
 function chaveN(k){k=String(k||'');if(k.slice(0,2)!=='H:')return k;const p=k.slice(2).split('|');p[0]=isoDe(p[0])||p[0];return 'H:'+p.map(x=>x.trim()).join('|');}
-function fotosDe(nAba,chave){const f=aba(FT_AB);if(!chave)return [];const k=chaveN(chave);return f.linhas.filter(x=>v(f,x,'Aba')===nAba&&chaveN(v(f,x,'Registro'))===k);}
+function fotosDe(nAba,chave){const f=aba(FT_AB);if(!chave)return [];const k=chaveN(chave);const F=f.linhas.filter(x=>v(f,x,'Aba')===nAba&&chaveN(v(f,x,'Registro'))===k);
+  if(F.length||k.slice(0,2)!=='H:')return F;
+  /* registro editado depois da foto (texto do defeito mudou): liga pela data + equipamento, se a foto ficou sem dono */
+  const pre=k.split('|').slice(0,2).join('|')+'|';const ha=aba(nAba);const vivas=new Set(ha.linhas.map(r=>chaveN(regChave(nAba,r))));
+  const mesmos=ha.linhas.filter(r=>chaveN(regChave(nAba,r)).startsWith(pre)).length;if(mesmos!==1)return [];
+  return f.linhas.filter(x=>{if(v(f,x,'Aba')!==nAba)return false;const kk=chaveN(v(f,x,'Registro'));return kk.startsWith(pre)&&!vivas.has(kk);});}
 function blocoFotos(nAba,r){
   const ch=regChave(nAba,r);const F=fotosDe(nAba,ch);const f=aba(FT_AB);
   return '<div class="box" style="margin:10px 0"><b>📷 Fotos'+(F.length?' ('+F.length+')':'')+'</b>'+
@@ -862,9 +869,10 @@ function proxIdMN(extra){const a=aba(MN);let m=0;a.linhas.forEach(r=>{const x=St
 function manutMeses(){const a=aba('Histórico');const set=new Set([hoje().slice(0,7)]);a.linhas.forEach(r=>{const m=mesDe(v(a,r,'Data'));if(m)set.add(m);});const la=aba(LED_AB);la.linhas.forEach(r=>{const m=ledMesDa(la,r);if(m)set.add(m);});return [...set].sort().reverse().map(mesNome);}
 function manutMesCod(lbl){const p=String(lbl).split('/');const i=MESES.indexOf(p[0]);return i>=0?p[1]+'-'+String(i+1).padStart(2,'0'):'';}
 function fotosRel(nAba,a,r,rot){const F=fotosDe(nAba,regChave(nAba,r)).map(x=>({b:imgDe(String(x[0])),l:v(aba(FT_AB),x,'Legenda')})).filter(o=>o.b);if(!F.length)return '';
-  return '<div style="page-break-inside:avoid;margin:10px 0 2px"><div style="font-size:11px;margin-bottom:2px">'+rot+'</div>'+F.map(o=>'<div style="display:inline-block;width:31%;margin:3px 1.5% 3px 0;vertical-align:top;font-size:10px"><img src="data:image/jpeg;base64,'+o.b+'" style="width:100%;max-height:220px;object-fit:contain;border:1px solid #999" alt="">'+(o.l?'<div>'+esc(o.l)+'</div>':'')+'</div>').join('')+'</div>';}
+  const cl=F.length===1?'rl-f1':F.length===2||F.length===4?'rl-f2':'rl-f3';
+  return '<div class="rl-ft '+cl+'">'+(rot?'<div class="rl-ftt">'+rot+'</div>':'')+F.map((o,i)=>'<div class="rl-fi"><img src="data:image/jpeg;base64,'+o.b+'" alt="Foto '+(i+1)+'"><div>Foto '+(i+1)+(o.l?' · '+esc(o.l):'')+'</div></div>').join('')+'</div>';}
 function nFotosTxt(nAba,r){const n=fotosDe(nAba,regChave(nAba,r)).length;return n?' <small>(📷 '+n+' foto'+(n>1?'s':'')+' abaixo)</small>':'';}
-function relManut(mes,rg){
+function relManut(mes,rg,semF){const FR=semF?(()=>''):fotosRel;
   const dentro=d=>rg?(isoDe(d)>=rg.de&&isoDe(d)<=rg.ate):mesDe(d)===mes;const ledIn=(la_,r)=>!ledPend(la_,r)&&(rg?dentro(v(la_,r,'Data')):ledMesDa(la_,r)===mes);const perNome=rg?('semana de '+dataBR(rg.de)+' a '+dataBR(rg.ate)):mesNome(mes);
   const a=aba('Histórico');const L=a.linhas.filter(r=>dentro(v(a,r,'Data'))).sort((x,y)=>String(mesDe(v(a,x,'Data'))+v(a,x,'Data')).localeCompare(mesDe(v(a,y,'Data'))+v(a,y,'Data')));
   const dia=d=>{d=String(d);return /^\d{4}-\d{2}-\d{2}/.test(d)?d.slice(8,10):d.slice(0,2);};L.sort((x,y)=>rg?isoDe(v(a,x,'Data')).localeCompare(isoDe(v(a,y,'Data'))):dia(v(a,x,'Data')).localeCompare(dia(v(a,y,'Data'))));
@@ -873,40 +881,60 @@ function relManut(mes,rg){
   const parado=L.reduce((s,r)=>s+num(v(a,r,'Tempo parado','Tempo')),0);
   const eqs={};L.forEach(r=>{const e=v(a,r,'Equipamento')||'—';eqs[e]=(eqs[e]||0)+1;});
   const top=Object.entries(eqs).sort((x,y)=>y[1]-x[1]).slice(0,5);
-  let h='<h1>Relatório de manutenção · '+esc(perNome)+'</h1><div class="meta">PCM · '+L.length+' registros · '+tipos.map(t=>esc(t)+': '+L.filter(r=>(v(a,r,'Tipo')||'Outros')===t).length+' · ').join('')+Math.round(parado)+' min de máquina parada · '+aba(LED_AB).linhas.filter(r=>ledIn(aba(LED_AB),r)).length+' trocas de LED · emitido em '+esc(new Date().toLocaleString('pt-BR'))+' por '+esc(S.user.nome)+'</div>';
+  let h='<style>.rl-res{font-size:11.5px}.rl-res td{padding:4px 6px}.rl-keep{break-inside:avoid;page-break-inside:avoid}.rl-h2{break-after:avoid;page-break-after:avoid;border-bottom:3px solid #999;padding-bottom:3px;margin:18px 0 6px!important;font-size:15px!important}.rl-it{border:1px solid #9aa3ad;border-left:6px solid #555;border-radius:4px;padding:8px 10px 10px;margin:0 0 12px;page-break-inside:avoid;break-inside:avoid}.rl-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.rl-eq{font-size:14px;font-weight:700;line-height:1.25}.rl-bd{text-align:right;white-space:nowrap}.rl-tg{display:inline-block;border:1px solid #888;border-radius:10px;padding:1px 7px;margin:0 0 2px 4px;font-size:10.5px;font-weight:700;color:#333}.rl-st{background:#fdecea;border-color:#B3261E;color:#B3261E}.rl-sub{font-size:11.5px;color:#333;margin:3px 0 6px}table.rl-kv{width:100%;border-collapse:collapse;margin:0;font-size:12px}table.rl-kv th{width:20%;background:#eef1f4;font-weight:700;text-align:left;vertical-align:top;border:1px solid #c5ccd3;padding:5px 7px}table.rl-kv td{border:1px solid #c5ccd3;padding:5px 7px;vertical-align:top;line-height:1.4}.rl-ft{margin-top:8px;font-size:0}.rl-ftt{font-size:11px;margin-bottom:3px}.rl-fi{display:inline-block;vertical-align:top;font-size:10px;color:#333;margin:0 1.5% 6px 0;text-align:center}.rl-fi img{display:block;width:100%;object-fit:contain;background:#f3f4f6;border:1px solid #b8bfc7;border-radius:3px}.rl-f1 .rl-fi{width:62%}.rl-f1 .rl-fi img{height:300px}.rl-f2 .rl-fi{width:48.5%}.rl-f2 .rl-fi img{height:250px}.rl-f3 .rl-fi{width:31.8%}.rl-f3 .rl-fi img{height:190px}.rl-f2 .rl-fi:nth-child(2n),.rl-f3 .rl-fi:nth-child(3n){margin-right:0}</style>'+'<h1>Relatório de manutenção · '+esc(perNome)+'</h1><div class="meta">PCM · '+L.length+' registros · '+tipos.map(t=>esc(t)+': '+L.filter(r=>(v(a,r,'Tipo')||'Outros')===t).length+' · ').join('')+Math.round(parado)+' min de máquina parada · '+aba(LED_AB).linhas.filter(r=>ledIn(aba(LED_AB),r)).length+' trocas de LED · emitido em '+esc(new Date().toLocaleString('pt-BR'))+' por '+esc(S.user.nome)+'</div>';
+  if(semF)h+='<div class="meta"><b>Versão sem fotos</b> (para impressão em preto e branco). As fotos ficam no app e no PDF com fotos.</div>';
   if(top.length)h+='<div class="meta"><b>Equipamentos com mais registros:</b> '+top.map(([e,n])=>esc(e)+' ('+n+')').join(' · ')+'</div>';
   const DF=L.map(r=>[r,dfInfo(a,r)]).filter(x=>x[1]);
   if(DF.length){const soma=k=>DF.filter(([r,x])=>x.sit===k).reduce((s,[r,x])=>s+x.dias,0);
     h+='<h2>⏳ Equipamentos com defeito por período · '+DF.length+'</h2><div class="meta">'+[[DF_SIT[0],'dia(s) operando com defeito'],[DF_SIT[1],'dia(s) parado aguardando solução'],[DF_SIT[2],'dia(s) parte parado, parte com defeito']].map(([k,t])=>soma(k)?'<b>'+soma(k)+'</b> '+t:'').filter(Boolean).join(' · ')+'</div>'+
       '<table><thead><tr><th style="width:22%">Equipamento</th><th>Defeito</th><th style="width:10%">Desde</th><th style="width:10%">Normalizado</th><th style="width:7%">Dias</th><th style="width:16%">Situação</th><th style="width:9%">Parado (min)</th></tr></thead><tbody>'+
       DF.map(([r,x])=>'<tr><td><b>'+esc(v(a,r,'Equipamento'))+'</b></td><td>'+esc(v(a,r,'Defeito','Descrição','Serviço'))+'</td><td>'+esc(dataBR(x.de))+'</td><td>'+esc(dataBR(x.ate))+'</td><td><b>'+x.dias+'</b></td><td>'+esc(x.sit)+'</td><td>'+esc(v(a,r,'Tempo parado','Tempo'))+'</td></tr>').join('')+'</tbody></table>';}
-  if(!L.length)h+='<h2>Manutenção</h2><p>Nenhum registro de manutenção neste período.</p>';
-  tipos.forEach(t=>{const T=L.filter(r=>(v(a,r,'Tipo')||'Outros')===t);
-    h+='<h2>Manutenção '+esc(t.toLowerCase())+' · '+T.length+'</h2><table><thead><tr><th style="width:9%">Data</th><th style="width:20%">Equipamento</th><th>Defeito / serviço</th><th>Ação realizada</th><th style="width:20%">Peças usadas</th><th style="width:7%">Parado (min)</th><th style="width:10%">Responsável</th></tr></thead><tbody>'+
-      T.map(r=>'<tr><td>'+esc(br(v(a,r,'Data')))+'</td><td><b>'+esc(v(a,r,'Equipamento'))+'</b>'+(v(a,r,'Área')?'<br><small>'+esc(v(a,r,'Área'))+'</small>':'')+'</td><td>'+esc(v(a,r,'Defeito','Descrição','Serviço'))+nFotosTxt('Histórico',r)+((x=>x?'<br><small><b>'+esc(dfTxt(x))+'</b></small>':'')(dfInfo(a,r)))+'</td><td>'+esc(v(a,r,'Ação'))+'</td><td>'+pecasHtml(v(a,r,'Peças'))+'</td><td>'+esc(v(a,r,'Tempo parado','Tempo'))+(num(v(a,r,'Tempo parado','Tempo'))>=60?'<br><small>('+esc(minTxt(v(a,r,'Tempo parado','Tempo')))+')</small>':'')+'</td><td>'+esc(v(a,r,'Respons','Executante','Técnico'))+'</td></tr>').join('')+'</tbody></table>';
-    const FT=T.map(r=>fotosRel('Histórico',a,r,'<b>'+esc(br(v(a,r,'Data')))+' · '+esc(v(a,r,'Equipamento'))+'</b> — '+esc(v(a,r,'Defeito','Descrição','Serviço')))).join('');if(FT)h+='<div style="font-weight:bold;font-size:12px;margin-top:8px">Fotos · manutenção '+esc(t.toLowerCase())+'</div>'+FT;});
-  const la=aba(LED_AB);const LL=la.linhas.filter(r=>ledIn(la,r)).sort((x,y)=>String(v(la,x,'Data')).localeCompare(String(v(la,y,'Data'))));
+  const COR={Corretiva:'#B3261E',Preventiva:'#1F4FE0',Preditiva:'#0E7490',Melhoria:'#6B21A8'};
+  const nF=(nAba,r)=>fotosDe(nAba,regChave(nAba,r)).length;
+  const txt=s=>esc(String(s||'').trim()).replace(/\n+/g,'<br>');
+  if(L.length){
+    h+='<h2>Resumo do período</h2><table class="rl-res"><thead><tr><th style="width:9%">Data</th><th>Equipamento</th><th style="width:12%">Tipo</th><th style="width:11%">Parado</th><th style="width:15%">Responsável</th><th style="width:8%">Fotos</th></tr></thead><tbody>'+
+      L.map((r,i)=>{const t=v(a,r,'Tipo')||'Outros';const tp=num(v(a,r,'Tempo parado','Tempo'));const nf=nF('Histórico',r);
+        return '<tr><td>'+esc(br(v(a,r,'Data')))+'</td><td><b>'+esc(v(a,r,'Equipamento'))+'</b></td><td><span class="rl-tg" style="border-color:'+(COR[t]||'#555')+';color:'+(COR[t]||'#555')+'">'+esc(t)+'</span></td><td>'+(tp>0?esc(minTxt(tp)):'—')+'</td><td>'+esc(v(a,r,'Respons'))+'</td><td>'+(nf?'📷 '+nf:'—')+'</td></tr>';}).join('')+'</tbody></table>';
+  } else h+='<h2>Manutenção</h2><p>Nenhum registro de manutenção neste período.</p>';
+  tipos.forEach(t=>{const T=L.filter(r=>(v(a,r,'Tipo')||'Outros')===t);const c=COR[t]||'#555';
+    const tit='<h2 class="rl-h2" style="border-color:'+c+'">Manutenção '+esc(t.toLowerCase())+' · '+T.length+' registro'+(T.length>1?'s':'')+'</h2>';
+    h+=T.map((r,ix)=>{const tp=num(v(a,r,'Tempo parado','Tempo'));const df=dfInfo(a,r);const pc=v(a,r,'Peças');
+        const linhas=[['Defeito / serviço',txt(v(a,r,'Defeito','Descrição','Serviço'))],['Ação realizada',txt(v(a,r,'Ação'))||'—'],['Peças / materiais',pc?pecasHtml(pc):'—']];
+        if(df)linhas.push(['Período com defeito','<b>'+esc(dfTxt(df))+'</b>']);
+        return '<div class="rl-it" style="border-left-color:'+c+'"><div class="rl-hd"><div class="rl-eq">'+esc(br(v(a,r,'Data')))+' · '+esc(v(a,r,'Equipamento'))+'</div>'+
+          '<div class="rl-bd"><span class="rl-tg" style="border-color:'+c+';color:'+c+'">'+esc(t)+'</span>'+(v(a,r,'Área')?'<span class="rl-tg">'+esc(v(a,r,'Área'))+'</span>':'')+(tp>0?'<span class="rl-tg rl-st">⏱ '+esc(minTxt(tp))+' parado</span>':'')+'</div></div>'+
+          '<div class="rl-sub">Responsável: <b>'+esc(v(a,r,'Respons')||'—')+'</b>'+(v(a,r,'ID tarefa')?' · Tarefa do plano: '+esc(v(a,r,'ID tarefa')):'')+'</div>'+
+          '<table class="rl-kv">'+linhas.map(([k,x])=>'<tr><th>'+k+'</th><td>'+x+'</td></tr>').join('')+'</table>'+(semF&&nF('Histórico',r)?'<div class="rl-sub" style="margin-top:5px">📷 '+nF('Histórico',r)+' foto(s) deste serviço no app (PDF com fotos)</div>':'')+FR('Histórico',a,r,'')+'</div>';}).map((x,ix)=>ix?x:'<div class="rl-keep">'+tit+x+'</div>').join('');});
+  const la=aba(LED_AB);const LL=la.linhas.filter(r=>ledIn(la,r)).sort((x,y)=>String(isoDe(v(la,x,'Data'))).localeCompare(String(isoDe(v(la,y,'Data')))));
   const ltot=LL.reduce((s,r)=>s+(num(v(la,r,'Qtd'))||1),0);
-  h+='<h2>Troca de refletores LED · '+LL.length+' registros · '+ltot+' refletores</h2>'+(LL.length?'<table><thead><tr><th style="width:9%">Data</th><th style="width:22%">Setor / local</th><th>Refletor</th><th style="width:7%">W</th><th style="width:6%">Qtd</th><th>Motivo</th><th style="width:12%">Responsável</th><th>Obs.</th></tr></thead><tbody>'+
-    LL.map(r=>'<tr><td>'+esc(br(v(la,r,'Data')))+'</td><td><b>'+esc(v(la,r,'Setor'))+'</b></td><td>'+ledRefHtml(la,r)+'</td><td>'+esc(v(la,r,'Potência'))+'</td><td>'+esc(v(la,r,'Qtd'))+'</td><td>'+esc(v(la,r,'Motivo'))+nFotosTxt(LED_AB,r)+'</td><td>'+esc(v(la,r,'Respons'))+'</td><td>'+esc(v(la,r,'Observ'))+'</td></tr>').join('')+'</tbody></table>':'<p>Nenhuma troca de LED neste período.</p>');
-  {const FT=LL.map(r=>fotosRel(LED_AB,la,r,'<b>'+esc(br(v(la,r,'Data')))+' · '+esc(v(la,r,'Setor'))+'</b>'+(v(la,r,'Refletor')?' — '+esc(v(la,r,'Refletor')):''))).join('');if(FT)h+='<div style="font-weight:bold;font-size:12px;margin-top:8px">Fotos · troca de LED</div>'+FT;}
-  h+='<div class="ass"><div>Manutenção</div><div>Supervisor / PCM</div></div>';
+  const titL='<h2 class="rl-h2" style="border-color:#B7791F">Troca de refletores LED · '+LL.length+' registro'+(LL.length===1?'':'s')+' · '+ltot+' refletor'+(ltot===1?'':'es')+'</h2>';
+  h+=(LL.length?LL.map(r=>'<div class="rl-it rl-led" style="border-left-color:#B7791F"><div class="rl-hd"><div class="rl-eq">'+esc(br(v(la,r,'Data')))+' · '+esc(v(la,r,'Setor'))+'</div><div class="rl-bd"><span class="rl-tg">'+esc(v(la,r,'Qtd')||'1')+'× '+esc(v(la,r,'Potência'))+' W</span>'+(v(la,r,'Motivo')?'<span class="rl-tg">'+esc(v(la,r,'Motivo'))+'</span>':'')+'</div></div>'+
+      '<div class="rl-sub">Responsável: <b>'+esc(v(la,r,'Respons')||'—')+'</b></div><table class="rl-kv"><tr><th>Refletor instalado</th><td>'+ledRefHtml(la,r)+'</td></tr>'+(v(la,r,'Observ')?'<tr><th>Observação</th><td>'+txt(v(la,r,'Observ'))+'</td></tr>':'')+'</table>'+(semF&&nF(LED_AB,r)?'<div class="rl-sub" style="margin-top:5px">📷 '+nF(LED_AB,r)+' foto(s) desta troca no app (PDF com fotos)</div>':'')+FR(LED_AB,la,r,'')+'</div>').map((x,ix)=>ix?x:'<div class="rl-keep">'+titL+x+'</div>').join(''):titL+'<p>Nenhuma troca de LED neste período.</p>');
+  h+='<div class="ass">'+['Supervisor de Manutenção','Luiz','Cláudio'].map(n=>'<div>'+n+'<small>Data: ____/____/________</small></div>').join('')+'</div>';
   return {html:h,n:L.length+LL.length};
 }
 async function fotosProntas(){const f=aba(FT_AB);if(navigator.onLine&&f.linhas.some(x=>!imgDe(String(x[0])))){toast('Baixando as fotos…');try{await baixaImagens(true);}catch(e){}}}
 function semanaRg(){return {de:addDias(hoje(),-6),ate:hoje()};}
-async function pdfManut(mes,rg){await fotosProntas();const r=relManut(mes,rg);$('#print').innerHTML=r.html;$('#print').querySelectorAll('h2').forEach(x=>x.style.cssText='font-size:14px;margin:14px 0 2px');
+async function pdfManut(mes,rg,semF){if(!semF)await fotosProntas();const r=relManut(mes,rg,semF);$('#print').innerHTML=r.html;$('#print').querySelectorAll('h2:not(.rl-h2)').forEach(x=>x.style.cssText='font-size:14px;margin:14px 0 2px');
   await Promise.all([...$('#print').querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0));
-  pdfAbrir(rg?'Manutencao_semana_'+rg.ate:'Manutencao_'+mes.replace('-','_'));}
-async function emailManut(mes){
+  pdfAbrir((rg?'Manutencao_semana_'+rg.ate:'Manutencao_'+mes.replace('-','_'))+(semF?'_sem_fotos':''));}
+/* escolha: PDF com fotos ou sem fotos (impressora preto e branco) */
+function escolhePdf(titulo,faz){
+  abre('<div class="ph"><b>'+esc(titulo)+'</b><button class="lnk" data-x>Fechar</button></div><div class="note">Escolha o formato do relatório:</div>'+
+    '<div class="btns" style="flex-direction:column;align-items:stretch"><button class="btn p" id="pfCom">📷 Com fotos<br><small style="font-weight:400">fotos logo abaixo de cada serviço</small></button>'+
+    '<button class="btn" id="pfSem">📄 Sem fotos<br><small style="font-weight:400">mais curto, ideal para impressora preto e branco</small></button></div>');
+  $('#pfCom').onclick=()=>{fecha();faz(false);};$('#pfSem').onclick=()=>{fecha();faz(true);};
+}
+async function emailManut(mes,semF){
   if(!navigator.onLine){toast('Conecte à internet para enviar por e-mail');return;}
   if(!podeLancar()){toast('Seu usuário é só de consulta');return;}
-  await fotosProntas();const r=relManut(mes);
-  if(!confirmar('Enviar o relatório de '+mesNome(mes)+' ('+r.n+' registros) em PDF para o e-mail do administrador?'))return;
-  const css='body{font:11px/1.35 Arial,Helvetica,sans-serif;color:#000}h1{font-size:17px;margin:0 0 2px}h2{font-size:13px;margin:14px 0 2px}.meta{font-size:10px;color:#333;margin-bottom:6px}table{width:100%;border-collapse:collapse;margin-top:4px}th,td{border:1px solid #999;padding:3px 5px;text-align:left;vertical-align:top}th{background:#e8efe9}.ass{margin-top:28px}.ass div{display:inline-block;width:40%;margin-right:8%;border-top:1px solid #000;padding-top:4px;font-size:10px}';
+  if(!semF)await fotosProntas();const r=relManut(mes,null,semF);
+  if(!confirmar('Enviar o relatório de '+mesNome(mes)+(semF?' (sem fotos)':' (com fotos)')+' ('+r.n+' registros) em PDF para o e-mail do administrador?'))return;
+  const css='body{font:11px/1.35 Arial,Helvetica,sans-serif;color:#000}h1{font-size:17px;margin:0 0 2px}h2{font-size:13px;margin:14px 0 2px}.meta{font-size:10px;color:#333;margin-bottom:6px}table{width:100%;border-collapse:collapse;margin-top:4px}th,td{border:1px solid #999;padding:3px 5px;text-align:left;vertical-align:top}th{background:#e8efe9}.ass{margin-top:30px;page-break-inside:avoid}.ass div{display:inline-block;width:29%;margin:90px 4% 0 0;border-top:1px solid #000;padding-top:5px;font-size:11px;font-weight:bold;vertical-align:top}.ass small{display:block;font-weight:normal;margin-top:10px}';
   const html='<html><head><meta charset="utf-8"><style>'+css+'</style></head><body>'+r.html+'</body></html>';
   toast('Gerando e enviando o PDF…');
-  try{const x=await api('emailMes',{html,nome:'Manutencao_'+mes.replace('-','_'),titulo:'Relatório de manutenção '+mesNome(mes)});toast('PDF enviado para '+x.para);}
+  try{const x=await api('emailMes',{html,nome:'Manutencao_'+mes.replace('-','_')+(semF?'_sem_fotos':''),titulo:'Relatório de manutenção '+mesNome(mes)});toast('PDF enviado para '+x.para);}
   catch(e){toast(/autoriz|permission|permiss/i.test(e.message)?'O envio por e-mail ainda não foi autorizado no servidor':e.message);}
 }
 const MANUT_ABAS=[['corr','Manutenção Corretiva'],['prev','Manutenção Preventiva'],['prox','Manutenções próximas'],['led','Troca de LED'],['hist','Histórico de Manutenção']];
@@ -946,8 +974,8 @@ function lManutLed(V,seg){
     '<div class="sum"><div><b>'+tot+'</b><span>refletores trocados'+(S.chip?' em '+esc(S.chip):'')+'</span></div><div><b>'+L.length+'</b><span>registros</span></div><div><b>'+Object.keys(set).length+'</b><span>setores</span></div></div>'+
     (L.length?'<div class="list">'+L.slice(0,S.lim).map(r=>'<button class="card" data-l="'+esc(r[0])+'"><div class="ci"><div class="cd">'+esc(v(a,r,'Setor')||'(sem setor)')+'</div><div style="font-size:14px;margin-top:2px">'+esc([v(a,r,'Refletor')?'Refletor '+v(a,r,'Refletor'):'',v(a,r,'Potência')?v(a,r,'Potência')+' W':'',v(a,r,'Motivo')].filter(Boolean).join(' · '))+'</div><div class="cm">'+esc(br(v(a,r,'Data')))+(v(a,r,'Respons')?' · '+esc(v(a,r,'Respons')):'')+(v(a,r,'Observ')?' · '+esc(v(a,r,'Observ')):'')+'</div></div><div class="rt"><span class="tag">LED</span><div class="cm">'+esc(v(a,r,'Qtd')||'1')+' un</div>'+nFotos(LED_AB,r)+'</div></button>').join('')+'</div>'+mais(L.length)
       :'<div class="empty">Nenhuma troca de LED'+(S.chip?' em '+esc(S.chip):'')+'.'+(podeLancar()?'<br>Toque em <b>+ Troca</b> para registrar.':'')+'</div>');
-  $('#rMapa').onclick=()=>abreMapa();$('#rPdf').onclick=()=>pdfManut(mSel||hoje().slice(0,7));$('#rPdfS').onclick=()=>pdfManut('',semanaRg());
-  $('#rMail').onclick=()=>emailManut(mSel||hoje().slice(0,7));
+  $('#rMapa').onclick=()=>abreMapa();$('#rPdf').onclick=()=>escolhePdf('PDF do mês',sf=>pdfManut(mSel||hoje().slice(0,7),null,sf));$('#rPdfS').onclick=()=>escolhePdf('PDF da semana',sf=>pdfManut('',semanaRg(),sf));
+  $('#rMail').onclick=()=>escolhePdf('Enviar ao administrador',sf=>emailManut(mSel||hoje().slice(0,7),sf));
   V.onclick=e=>{const t=e.target.closest('[data-ma]');if(t){S.mAba=t.dataset.ma;S.lim=40;render();return;}const c=e.target.closest('[data-l]');if(c)formLed(c.dataset.l);};
 }
 /* mais recente no topo: data da atividade (desc); mesma data -> último lançado primeiro */
@@ -969,8 +997,8 @@ function lManutNova(V){
   h+=L.length?'<div class="list">'+L.slice(0,S.lim).map(([r,i])=>'<button class="card" data-h="'+i+'"><div class="ci"><div class="cd">'+esc(v(a,r,'Equipamento')||'(sem equipamento)')+'</div>'+(unGrupoDe(v(a,r,'Equipamento'))?'<div class="cm" style="color:var(--wa);font-weight:600">⚠ Definir unidade (01, 02…) — toque e edite</div>':'')+((x=>x?'<div class="cm" style="color:var(--cr)">⏳ '+x.dias+' dia(s) com defeito · '+esc(x.sit.toLowerCase())+'</div>':'')(dfInfo(a,r)))+'<div style="font-size:14px;margin-top:2px">'+esc(v(a,r,'Defeito','Descrição','Serviço','Tarefa'))+'</div><div class="cm">'+esc(br(v(a,r,'Data')))+(v(a,r,'Área')?' · '+esc(v(a,r,'Área')):'')+(v(a,r,'Ação')?' · '+esc(v(a,r,'Ação')):'')+'</div></div><div class="rt"><span class="tag '+(norm(v(a,r,'Tipo')).includes('corret')?'w':'')+'">'+esc(v(a,r,'Tipo')||'—')+'</span>'+(num(v(a,r,'Tempo parado','Tempo'))?'<div class="cm">'+esc(v(a,r,'Tempo parado','Tempo'))+' min</div>':'')+nFotos('Histórico',r)+'</div></button>').join('')+'</div>'+mais(L.length)
     :'<div class="empty">'+(m==='hist'?'Nenhum registro de manutenção ainda.':'Nenhuma manutenção '+(m==='corr'?'corretiva':'preventiva')+' registrada.')+(podeLancar()&&m!=='hist'?'<br>Toque em <b>'+(m==='corr'?'+ Corretiva':'+ Preventiva')+'</b> para registrar.':'')+'</div>';
   V.innerHTML=h;
-  $('#rPdf').onclick=()=>pdfManut(S.chip?manutMesCod(S.chip):hoje().slice(0,7));$('#rPdfS').onclick=()=>pdfManut('',semanaRg());
-  $('#rMail').onclick=()=>emailManut(S.chip?manutMesCod(S.chip):hoje().slice(0,7));
+  $('#rPdf').onclick=()=>escolhePdf('PDF do mês',sf=>pdfManut(S.chip?manutMesCod(S.chip):hoje().slice(0,7),null,sf));$('#rPdfS').onclick=()=>escolhePdf('PDF da semana',sf=>pdfManut('',semanaRg(),sf));
+  $('#rMail').onclick=()=>escolhePdf('Enviar ao administrador',sf=>emailManut(S.chip?manutMesCod(S.chip):hoje().slice(0,7),sf));
   V.onclick=e=>{
     const t=e.target.closest('[data-ma]');if(t){S.mAba=t.dataset.ma;S.lim=40;render();return;}
     const c=e.target.closest('[data-h]');if(!c)return;const r=a.linhas[+c.dataset.h];
@@ -1694,7 +1722,7 @@ function pdfChecklist(uid,linhas){
   L.forEach(x=>{const k=x.eq+' — '+x.cat;if(k!==ult){rows+='<tr class="g"><td colspan="3">'+esc(k)+'</td></tr>';ult=k;}rows+='<tr><td>'+esc(x.item)+'</td><td class="'+(norm(x.res)==='nao ok'?'nok':'')+'">'+esc(x.res)+'</td><td>'+esc(x.obs)+'</td></tr>';});
   $('#print').innerHTML='<h1>Checklist diário · PCM</h1><div class="meta">Data: <b>'+esc(br(L[0].data))+'</b> · Responsável: <b>'+esc(L[0].resp)+'</b> · Concluído em: '+esc(L[0].fim)+' · Nº '+esc(uid)+'<br>Resultado: '+n.ok+' OK · '+n.nok+' não OK · '+n.na+' N/A'+(n.p?' · '+n.p+' pendentes':'')+'</div>'+
     '<table><thead><tr><th style="width:52%">Item verificado</th><th style="width:12%">Resultado</th><th>Observação</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<div class="ass"><div>Executante</div><div>Supervisor / PCM</div></div>';
+    '<div class="ass"><div>Executante<small>Data: ____/____/________</small></div><div>PCM Abate<small>Data: ____/____/________</small></div></div>';
   pdfAbrir('Checklist_'+String(L[0].data).replace(/\D/g,'')+'_'+uid);
 }
 let _pdfT=0;
