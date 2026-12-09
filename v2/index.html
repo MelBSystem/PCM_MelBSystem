@@ -51,6 +51,7 @@ body.comsel main.wrap{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .th img{width:100%;height:100%;object-fit:cover}
 .ci{min-width:0;flex:1}
 .cd{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pane .cd{display:block;-webkit-line-clamp:unset;overflow:visible;overflow-wrap:anywhere}.pane .card .ci{min-width:0;flex:1}.pane .cc,.pane .cm{overflow-wrap:anywhere;white-space:normal}.pane .rn span{overflow:visible;overflow-wrap:anywhere}
 .cc{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--ac)}
 .cm{font-size:12px;color:var(--mu);margin-top:2px}
 .rt{flex:none;text-align:right;font-weight:700}
@@ -1210,8 +1211,11 @@ function unGrupoDe(txt){if(!String(txt||'').trim())return null;const G=unGrupos(
 function eqNomeTag(e){return e.nome+(e.setor?' ('+e.setor+')':'');}
 function equipOpcoes(){
   const L=[],vis=new Set();
-  equipLista().forEach(e=>{if(!e.nome)return;const v_=eqNomeTag(e);if(vis.has(v_))return;vis.add(v_);vis.add(e.nome);if(e.setor)vis.add(e.setor);L.push({v:v_,nome:e.nome,tag:e.setor||'',sub:e.modelo||e.local||'',grp:areaDe(e.setor)});});
-  todosEquip().forEach(x=>{if(vis.has(x))return;vis.add(x);L.push({v:x,nome:x,tag:'',sub:'',grp:'Outros'});});
+  const ab=aba('manuais_pecas'),orig=new Map(),bases=new Set();ab.linhas.forEach(r=>{const o=v(ab,r,'Aba origem'),e=v(ab,r,'Equipamento');if(o){bases.add(o);if(e&&!orig.has(e))orig.set(e,o);}});
+  const BS=[...bases].sort((p,q)=>q.length-p.length);
+  const novo=n=>{n=String(n||'');if(orig.has(n)){const r=cfg('filtro:serras:'+orig.get(n));if(r)return r;}for(const bb of BS){if(n===bb||n.startsWith(bb+' ')){const r=cfg('filtro:serras:'+bb);if(r)return r+n.slice(bb.length);}}return '';};
+  equipLista().forEach(e=>{if(!e.nome)return;const v_=eqNomeTag(e);if(vis.has(v_))return;vis.add(v_);vis.add(e.nome);if(e.setor)vis.add(e.setor);const nn=novo(e.nome),sb=e.modelo||e.local||'';L.push({v:v_,nome:nn||e.nome,tag:e.setor||'',sub:nn?[e.nome,sb].filter(Boolean).join(' · '):sb,grp:areaDe(e.setor)});});
+  todosEquip().forEach(x=>{if(vis.has(x))return;vis.add(x);const nn=novo(x);L.push({v:x,nome:nn||x,tag:'',sub:nn?'Nome no manual: '+x:'',grp:'Outros'});});
   const ord=areasEq().concat(['Outros']);
   return L.sort((a,b)=>(ord.indexOf(a.grp)-ord.indexOf(b.grp))||String(a.tag).localeCompare(String(b.tag),'pt',{numeric:true})||a.nome.localeCompare(b.nome,'pt'));
 }
@@ -1297,7 +1301,7 @@ function escolhePecas(alvo,aoFim,equipTxt,opt){opt=opt||{};const KT=opt.semKits?
     const F=B.filter(x=>{if(!T.length)return true;const t=norm(x.r.join(' ')+' '+x.eq);return T.every(w=>t.includes(w));});
     $('#ppN').textContent=F.length+' de '+B.length+' peças'+(nSel()?' · '+nSel()+' escolhida(s)':'');
     $('#ppL').innerHTML=F.length?'<div class="list">'+F.slice(0,150).map(x=>{const n=sel[x.k]||0;
-      return '<div class="card" data-pp="'+esc(x.k)+'"><div class="ci"><div class="cd">'+esc(v(x.a,x.r,'Descrição'))+'</div><div class="cc">'+esc(v(x.a,x.r,'Código'))+'</div><div class="cm">'+esc(x.id)+' · '+esc(x.eq)+' · estoque '+esc(v(x.a,x.r,'Estoque atual')||'0')+'</div></div><div class="stepper" style="margin:0"><button data-m="-1">−</button><input class="f" inputmode="numeric" value="'+n+'" data-q style="width:44px;text-align:center"><button data-m="1">+</button></div></div>';}).join('')+'</div>'+(F.length>150?'<div class="note">Mostrando 150 — refine a busca.</div>':''):'<div class="empty">Nenhuma peça encontrada.'+(esc_!=='todas'?'<br>Toque em "Todas" para procurar em todas as listas.':'')+'</div>';};
+      return '<div class="card" data-pp="'+esc(x.k)+'"><div class="ci"><div class="cd">'+esc(v(x.a,x.r,'Descrição'))+'</div><div class="cc">'+esc(v(x.a,x.r,'Código'))+'</div><div class="cm">'+[x.id,x.eq,'estoque '+(v(x.a,x.r,'Estoque atual')||'0')].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="stepper" style="margin:0"><button data-m="-1">−</button><input class="f" inputmode="numeric" value="'+n+'" data-q style="width:44px;text-align:center"><button data-m="1">+</button></div></div>';}).join('')+'</div>'+(F.length>150?'<div class="note">Mostrando 150 — refine a busca.</div>':''):'<div class="empty">Nenhuma peça encontrada.'+(esc_!=='todas'?'<br>Toque em "Todas" para procurar em todas as listas.':'')+'</div>';};
   const sai=()=>d.remove();
   $('#ppX').onclick=sai;$('#ppQ').oninput=desenha;
   $('#ppF').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;esc_=b.dataset.e;desenha();};
@@ -1865,7 +1869,7 @@ function escolheModelo(alvo){
   const desenha=()=>{const q=norm($('#mdQ').value);const B=a.linhas.filter(r=>todas||ehRefletor(a,r));const T=q.split(/\s+/).filter(Boolean);const F=B.filter(r=>{const x=norm(r.join(' '));return T.every(t=>x.includes(t));});
     $('#mdR').setAttribute('aria-pressed',String(!todas));$('#mdT').setAttribute('aria-pressed',String(todas));
     $('#mdN').textContent=F.length+' de '+B.length+(todas?' peças':' modelos de refletor');
-    $('#mdL').innerHTML=F.length?'<div class="list">'+F.slice(0,120).map(r=>'<button class="card" data-md="'+esc(r[0])+'"><div class="ci"><div class="cd">'+esc(v(a,r,'Descrição'))+'</div><div class="cc">'+esc(v(a,r,'Código'))+'</div><div class="cm">'+esc(r[0])+' · '+esc(v(a,r,'Fabricante'))+' · estoque '+esc(v(a,r,'Estoque atual')||'0')+'</div></div></button>').join('')+'</div>':'<div class="empty">Nenhum modelo encontrado.'+(todas?'':'<br>Toque em "Todas as peças" ou cadastre um novo modelo.')+'</div>';};
+    $('#mdL').innerHTML=F.length?'<div class="list">'+F.slice(0,120).map(r=>'<button class="card" data-md="'+esc(r[0])+'"><div class="ci"><div class="cd">'+esc(v(a,r,'Descrição'))+'</div><div class="cc">'+esc(v(a,r,'Código'))+'</div><div class="cm">'+[r[0],v(a,r,'Fabricante'),'estoque '+(v(a,r,'Estoque atual')||'0')].filter(Boolean).map(esc).join(' · ')+'</div></div></button>').join('')+'</div>':'<div class="empty">Nenhum modelo encontrado.'+(todas?'':'<br>Toque em "Todas as peças" ou cadastre um novo modelo.')+'</div>';};
   const sai=()=>d.remove();
   $('#mdX').onclick=sai;$('#mdQ').oninput=desenha;
   $('#mdR').onclick=()=>{todas=false;desenha();};$('#mdT').onclick=()=>{todas=true;desenha();};
