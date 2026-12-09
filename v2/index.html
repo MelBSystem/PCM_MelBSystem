@@ -475,7 +475,7 @@ function podeLancar(){return S.user&&S.user.perfil!=='consultar';}
 /* login vale só para o dia: no primeiro acesso de cada dia pede ID e senha de novo (a fila de lançamentos fica guardada) */
 function loginDoDia(){if(S.user&&S.user.token&&S.user.dia!==hoje()){sessaoExpirada('Novo dia: entre de novo com seu ID e senha.');return false;}return true;}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loginDoDia();});window.addEventListener('focus',loginDoDia);setInterval(loginDoDia,60000);
-function abreApp(){$('#vLogin').hidden=true;$('#vApp').hidden=false;status();render();avisoDoDia();}
+function abreApp(){$('#vLogin').hidden=true;$('#vApp').hidden=false;status();render();avisoDoDia();try{const k='pcm2_usn_'+hoje();if(isAdm()&&navigator.onLine&&!localStorage.getItem(k)){localStorage.setItem(k,1);api('usuarios').then(syncUsuNomes).catch(()=>{});}}catch(e){}}
 function avisoDoDia(){try{const n=nAvisos();if(!n)return;const k='pcm2_aviso_'+hoje();if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');setTimeout(()=>toast('⚠️ '+n+' manutenç'+(n===1?'ão próxima':'ões próximas')+' — veja em Manut. › Manutenções próximas'),800);}catch(e){}}
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('.nb');if(!b)return;if(b.dataset.t!==S.tab&&b.dataset.t==='check'&&!S.ck)S.ckModo='fazer';S.mSel=null;S.eqSel=null;S.tab=b.dataset.t;S.q='';S.chip='';S.lim=40;$('#q').value='';scrollTo(0,0);render();};
 $('#q').oninput=e=>{S.q=norm(e.target.value);S.lim=40;clearTimeout(render.t);render.t=setTimeout(renderLista,150);};
@@ -901,7 +901,7 @@ function relManut(mes,rg,semF){const FR=semF?(()=>''):fotosRel;
   tipos.forEach(t=>{const T=L.filter(r=>(v(a,r,'Tipo')||'Outros')===t);const c=COR[t]||'#555';
     const tit='<h2 class="rl-h2" style="border-color:'+c+'">Manutenção '+esc(t.toLowerCase())+' · '+T.length+' registro'+(T.length>1?'s':'')+'</h2>';
     h+=T.map((r,ix)=>{const tp=num(v(a,r,'Tempo parado','Tempo'));const df=dfInfo(a,r);const pc=v(a,r,'Peças');
-        const linhas=[['Defeito / serviço',txt(v(a,r,'Defeito','Descrição','Serviço'))],['Ação realizada',txt(v(a,r,'Ação'))||'—'],['Peças / materiais',pc?pecasHtml(pc):'—']];
+        const dsc=txt(v(a,r,'Defeito','Descrição','Serviço')),acx=txt(v(a,r,'Ação'));const linhas=t==='Preventiva'?[['Serviço realizado',[dsc,acx].filter(Boolean).join('<br>')||'—']]:[[t==='Corretiva'?'Defeito encontrado':'Defeito / serviço',dsc],['Ação realizada',acx||'—']];linhas.push(['Peças / materiais',pc?pecasHtml(pc):'—']);
         if(df)linhas.push(['Período com defeito','<b>'+esc(dfTxt(df))+'</b>']);
         return '<div class="rl-it" style="border-left-color:'+c+'"><div class="rl-hd"><div class="rl-eq">'+esc(br(v(a,r,'Data')))+' · '+esc(v(a,r,'Equipamento'))+'</div>'+
           '<div class="rl-bd"><span class="rl-tg" style="border-color:'+c+';color:'+c+'">'+esc(t)+'</span>'+(v(a,r,'Área')?'<span class="rl-tg">'+esc(v(a,r,'Área'))+'</span>':'')+(tp>0?'<span class="rl-tg rl-st">⏱ '+esc(minTxt(tp))+' parado</span>':'')+'</div></div>'+
@@ -1172,9 +1172,26 @@ function dfInfo(a,r){const de=isoDe(v(a,r,'Defeito desde'));if(!de)return null;c
 function dfTxt(x){return '⏳ Com defeito de '+dataBR(x.de)+' a '+dataBR(x.ate)+' ('+x.dias+' dia'+(x.dias===1?'':'s')+') · '+x.sit.toLowerCase();}
 function minTxt(m){m=Math.round(num(m));if(!(m>0))return '';const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return [d?d+' d':'',h?h+' h':'',mi?mi+' min':''].filter(Boolean).join(' ');}
 /* ---- responsável pelo serviço: quem executou (pode ser alguém sem usuário no app) ---- */
-function nomesResp(){const L=[S.user&&S.user.nome];[['Histórico',['Responsável','Executante','Técnico']],[MN,['Responsável']],[LED_AB,['Responsável']]].forEach(([n,k])=>{const a=aba(n);if(!a||!a.cab)return;const i=col(a.cab,...k);if(i<0)return;a.linhas.forEach(r=>String(r[i]==null?'':r[i]).split(/\s*[,;\/]\s*|\s+e\s+/).forEach(x=>L.push(x)));});
+function nomesResp(){const L=[S.user&&S.user.nome].concat(String(cfg('usuarios:nomes')||'').split('|'));[['Histórico',['Responsável','Executante','Técnico']],[MN,['Responsável']],[LED_AB,['Responsável']]].forEach(([n,k])=>{const a=aba(n);if(!a||!a.cab)return;const i=col(a.cab,...k);if(i<0)return;a.linhas.forEach(r=>String(r[i]==null?'':r[i]).split(/\s*[,;\/]\s*|\s+e\s+/).forEach(x=>L.push(x)));});
   const vis={};return L.map(x=>String(x||'').trim()).filter(x=>x&&x.length<40&&!/^\d/.test(x)&&!vis[norm(x)]&&(vis[norm(x)]=1)).sort((x,y)=>x.localeCompare(y,'pt'));}
-function campoResp(id,val){return '<label>Responsável pelo serviço</label><input id="'+id+'" class="f" list="dl_'+id+'" value="'+esc(val==null?(S.user?S.user.nome:''):val)+'" placeholder="Quem executou (ex.: Luiz, João)" autocomplete="off"><datalist id="dl_'+id+'">'+nomesResp().map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist><div class="note" style="margin-top:2px">Pode ser alguém sem usuário no app. Mais de um: separe por vírgula.</div>';}
+function campoResp(id,val){return '<label>Responsável pelo serviço</label><div style="display:flex;gap:8px"><input id="'+id+'" class="f" list="dl_'+id+'" value="'+esc(val==null?(S.user?S.user.nome:''):val)+'" placeholder="Quem executou (ex.: Luiz, João)" autocomplete="off" style="flex:1"><button type="button" class="btn" style="white-space:nowrap" data-resp="'+id+'">👥 Lista</button></div><datalist id="dl_'+id+'">'+nomesResp().map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist><div class="note" style="margin-top:2px">Pode ser alguém sem usuário no app. Mais de um: separe por vírgula.</div>';}
+function sepNomes(t){return String(t||'').split(/\s*[,;\/]\s*|\s+e\s+/).map(s=>s.trim()).filter(Boolean);}
+function syncUsuNomes(lista){try{const n=(lista||[]).filter(u=>u.ativo!==false&&u.usuario).map(u=>String(u.usuario).trim()).sort((a,b)=>a.localeCompare(b,'pt')).join('|');if(n&&n!==cfg('usuarios:nomes'))enfileira({tipo:'config',chave:'usuarios:nomes',valor:n});}catch(e){}}
+function escolheResp(id){const alvo=$('#'+id);if(!alvo)return;
+  const usu=new Set(String(cfg('usuarios:nomes')||'').split('|').filter(Boolean).map(norm));if(S.user)usu.add(norm(S.user.nome));
+  let N=nomesResp();const sel=new Set(sepNomes(alvo.value).map(norm));sepNomes(alvo.value).forEach(s=>{if(!N.some(n=>norm(n)===norm(s)))N.push(s);});
+  const ord=()=>N.sort((a,b)=>a.localeCompare(b,'pt'));ord();
+  const d=document.createElement('div');d.className='sheet';d.style.zIndex='40';
+  d.innerHTML='<div class="pane"><div class="ph"><b>Responsáveis pelo serviço</b><button class="lnk" id="rsX">Fechar</button></div><input id="rsQ" class="f" placeholder="Buscar nome" autocomplete="off"><div class="note">Marque um ou mais. Em ordem alfabética: usuários do app e nomes já usados nos registros.</div><div id="rsL" class="list"></div><label>Outro nome</label><div style="display:flex;gap:8px"><input id="rsN" class="f" placeholder="Ex.: João (terceirizado)" style="flex:1"><button type="button" class="btn" id="rsA">Incluir</button></div><div class="btns" style="position:sticky;bottom:0;background:var(--sf);padding-top:8px"><button class="btn p" id="rsOk">Usar selecionados</button></div></div>';
+  document.body.appendChild(d);
+  const des=()=>{const q=norm($('#rsQ').value);$('#rsL').innerHTML=N.filter(n=>!q||norm(n).includes(q)).map(n=>'<label class="card" style="cursor:pointer;align-items:center"><input type="checkbox" class="sel" data-n="'+esc(n)+'"'+(sel.has(norm(n))?' checked':'')+'><div class="ci"><div class="cd">'+esc(n)+'</div>'+(usu.has(norm(n))?'<div class="cm">usuário do app</div>':'')+'</div></label>').join('')||'<div class="empty">Nenhum nome encontrado. Use "Outro nome".</div>';};
+  $('#rsL').onchange=e=>{const c=e.target.closest('[data-n]');if(!c)return;const k=norm(c.dataset.n);if(c.checked)sel.add(k);else sel.delete(k);};
+  $('#rsQ').oninput=des;
+  $('#rsA').onclick=()=>{const n=$('#rsN').value.trim();if(!n)return;if(!N.some(x=>norm(x)===norm(n)))N.push(n);ord();sel.add(norm(n));$('#rsN').value='';des();};
+  const sai=()=>d.remove();$('#rsX').onclick=sai;
+  $('#rsOk').onclick=()=>{alvo.value=N.filter(n=>sel.has(norm(n))).join(', ');alvo.dispatchEvent(new Event('input',{bubbles:true}));sai();};
+  des();}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-resp]');if(b)escolheResp(b.dataset.resp);});
 function valResp(id){const e=$('#'+id);return (e&&e.value.trim())||(S.user?S.user.nome:'');}
 function histCampos(o){
   const h=aba('Histórico').cab,out={};
@@ -1335,8 +1352,8 @@ function formHist(tipoPre,rEd){
       '<label>Responsável</label><input id="pvR" class="f" list="dlPvR">'+
       '<div class="note" id="pvMsg"></div>'+
       '<datalist id="dlPvG">'+uniqM('Grupo').map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist><datalist id="dlPvP">'+uniqM('Periodicidade').map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist><datalist id="dlPvR">'+uniqM('Responsável').map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist></div>'+
-    '<label id="hDfL">Defeito / serviço</label><textarea id="hDf" class="f"></textarea><label>Ação realizada</label><textarea id="hAc" class="f"></textarea>'+
-    '<label>Peças usadas</label><div style="display:flex;gap:8px"><input id="hP" class="f" placeholder="ex.: 2× B021, 1× 4820005" style="flex:1"><button type="button" class="btn" id="hPl" style="white-space:nowrap">🔩 Peças</button></div>'+
+    '<label id="hDfL">Defeito / serviço</label><textarea id="hDf" class="f"></textarea><div id="hAcB"><label>Ação realizada</label><textarea id="hAc" class="f" placeholder="O que foi feito para resolver. Ex.: troca do contator e teste do motor"></textarea></div>'+
+    '<label>Peças usadas</label><div style="display:flex;gap:8px"><textarea id="hP" class="f" rows="2" placeholder="ex.: 2× B021, 1× 4820005" style="flex:1;min-height:52px;resize:vertical"></textarea><button type="button" class="btn" id="hPl" style="white-space:nowrap;align-self:flex-start">🔩 Peças</button></div><div id="hPc"></div>'+
     '<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="hPb"> Dar baixa no estoque das peças escolhidas</label>'+
     '<label>Tempo parado (min)</label><input id="hTp" class="f" inputmode="numeric" placeholder="tempo em que a produção ficou parada"><div class="note" id="hTpN">1 hora = 60 min · 1 dia = 1440 min</div>'+
     '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="dfOn"> ⏳ Equipamento ficou com defeito por um período (ex.: aguardando peça)</label>'+
@@ -1351,7 +1368,16 @@ function formHist(tipoPre,rEd){
   let hFotos=[];const hFtDes=()=>{$('#hFtG').innerHTML=hFotos.map((f,i)=>'<button type="button" class="ftth" data-rf="'+i+'" title="Tocar para remover"><img src="'+f.u+'" alt=""><small>✕ remover</small></button>').join('');};
   $('#hFt').onchange=ev=>{[...ev.target.files].forEach(f=>hFotos.push({f,u:URL.createObjectURL(f)}));ev.target.value='';hFtDes();};
   $('#hFtG').onclick=ev=>{const b=ev.target.closest('[data-rf]');if(!b)return;const x=hFotos.splice(+b.dataset.rf,1)[0];if(x)URL.revokeObjectURL(x.u);hFtDes();};
-  let pcsEsc=[];$('#hPl').onclick=()=>escolhePecas($('#hP'),L=>{L.forEach(x=>{const k=pcsEsc.find(y=>y.id===x.id&&y.aba===x.aba);if(k)k.q+=x.q;else pcsEsc.push(x);});$('#hPb').checked=pcsEsc.some(x=>x.est>0);},$('#hE').value);
+  let pcsEsc=[];
+  const hPcr=()=>{const t=$('#hP');t.style.height='auto';t.style.height=Math.max(52,t.scrollHeight+2)+'px';
+    const bx=$('#hPc');if(!pcsEsc.length){bx.innerHTML='';return;}const bx_=$('#hPb').checked;
+    bx.innerHTML='<div class="card" style="display:block;cursor:default;margin-top:6px"><b style="font-size:14px">Conferência · '+pcsEsc.length+' peça'+(pcsEsc.length>1?'s':'')+'</b>'+
+      pcsEsc.map(o=>{const pp=pecaPorId(o.id);const fica=o.est-o.q;return '<div style="border-top:1px solid var(--ln);padding:6px 0;font-size:14px"><b>'+o.q+'×</b> '+esc(pp&&pp.desc?pp.desc:o.id)+'<div class="cm">'+[o.id,pp&&pp.cod,'estoque '+o.est+(bx_?' → fica '+Math.max(0,fica):'')].filter(Boolean).map(esc).join(' · ')+(bx_&&fica<0?' <b style="color:var(--cr)">(falta '+(-fica)+')</b>':'')+'</div></div>';}).join('')+
+      '<button type="button" class="lnk" id="hPz" style="color:var(--cr);margin-top:4px">Limpar peças</button></div>';
+    $('#hPz').onclick=()=>{pcsEsc=[];$('#hP').value='';$('#hPb').checked=false;hPcr();};};
+  $('#hP').addEventListener('input',hPcr);$('#hPb').addEventListener('change',hPcr);
+  $('#hPl').onclick=()=>escolhePecas($('#hP'),L=>{L.forEach(x=>{const k=pcsEsc.find(y=>y.id===x.id&&y.aba===x.aba);if(k)k.q+=x.q;else pcsEsc.push(x);});$('#hPb').checked=pcsEsc.some(x=>x.est>0);hPcr();},$('#hE').value);
+  setTimeout(hPcr,0);
   const tpN=()=>{const t=minTxt($('#hTp').value);$('#hTpN').textContent=t?'= '+t+' de produção parada':'1 hora = 60 min · 1 dia = 1440 min';};$('#hTp').addEventListener('input',tpN);tpN();
   const dfMsg=()=>{$('#dfBox').hidden=!$('#dfOn').checked;if(!$('#dfOn').checked)return;if(!$('#dfAte').value)$('#dfAte').value=$('#hD').value||hoje();const de=$('#dfDe').value,ate=$('#dfAte').value;
     $('#dfMsg').innerHTML=de&&ate?(ate<de?'⚠ A data de normalização é antes do início do defeito.':'<b>'+difDias(de,ate)+' dia(s)</b> com defeito ('+esc($('#dfS').value.toLowerCase())+')'):'Informe desde quando o equipamento estava com defeito.';};
@@ -1370,7 +1396,7 @@ function formHist(tipoPre,rEd){
   const montaSel=()=>{const T=tarefasDo();const ant=$('#pvSel').value;
     $('#pvSel').innerHTML='<option value="">+ Nova tarefa para este equipamento</option>'+T.map(r=>'<option value="'+esc(r[0])+'">'+esc(r[0]+' · '+v(m,r,'Tarefa','Atividade','Descrição')+(v(m,r,'Periodicidade')?' ('+v(m,r,'Periodicidade')+')':''))+'</option>').join('');
     if(T.some(r=>String(r[0])===ant))$('#pvSel').value=ant;preenche();};
-  const modo=()=>{$('#pvOptL').hidden=!ed&&$('#hT').value==='Preventiva';$('#pvBox').hidden=!ehPrev();$('#hDfL').textContent=ehPrev()?'Serviço realizado':'Defeito / serviço';if(ehPrev())montaSel();};
+  const modo=()=>{$('#pvOptL').hidden=!ed&&$('#hT').value==='Preventiva';$('#pvBox').hidden=!ehPrev();const tc=$('#hT').value,pv=tc==='Preventiva';$('#hDfL').textContent=pv?'Serviço realizado':(tc==='Corretiva'?'Defeito encontrado':'Defeito / serviço');$('#hDf').placeholder=pv?'O que foi feito e o que encontrou. Ex.: lubrificação, troca da correia, reaperto':(tc==='Corretiva'?'O que estava errado. Ex.: motor não parte, vazamento de ar no cilindro':'O que foi pedido ou o problema');$('#hAcB').hidden=pv;if(pv&&$('#hAc').value.trim()){$('#hDf').value=[$('#hDf').value.trim(),$('#hAc').value.trim()].filter(Boolean).join('\n');$('#hAc').value='';}if(ehPrev())montaSel();};
   $('#hT').onchange=modo;$('#hE').addEventListener('input',()=>{if(ehPrev())montaSel();});$('#hE').addEventListener('change',()=>{if(ehPrev())montaSel();});
   $('#pvOpt').onchange=modo;ligaChips('pvCh',$('#pvD'),(d,t)=>{daDias();if(!tarefaSel()&&!$('#pvP').value.trim())$('#pvP').value=t==='1 semana'?'Semanal':t;});
   $('#pvD').addEventListener('input',()=>{});
@@ -2265,7 +2291,7 @@ async function telaUsuarios(lista){
   if(!lista){
     if(!navigator.onLine){toast('Conecte à internet para gerenciar usuários');return;}
     abre('<div class="ph"><b>Usuários</b><button class="lnk" data-x>Fechar</button></div><div class="empty">Carregando…</div>');
-    try{lista=await api('usuarios');}catch(e){abre('<div class="ph"><b>Usuários</b><button class="lnk" data-x>Fechar</button></div><div class="empty">'+esc(e.message)+'</div>');return;}
+    try{lista=await api('usuarios');syncUsuNomes(lista);}catch(e){abre('<div class="ph"><b>Usuários</b><button class="lnk" data-x>Fechar</button></div><div class="empty">'+esc(e.message)+'</div>');return;}
   }
   const pn=p=>({administrador:'Administrador','lançar':'Lançar',consultar:'Consultar'})[p]||p;
   abre('<div class="ph"><b>Usuários ('+lista.length+')</b><button class="lnk" data-x>Fechar</button></div>'+
