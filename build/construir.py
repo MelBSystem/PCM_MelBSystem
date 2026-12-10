@@ -24,4 +24,5 @@ for f in ('sw.js','config.js'):
     c=open(os.path.join(SRC,f),encoding='utf8').read()
     open(os.path.join(DST,f),'w',encoding='utf8').write('/*'+AUT+'*/'+esb(c,'js',['--target=es2019']))
 open(os.path.join(DST,'_headers'),'w').write('/*\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n/sw.js\n  Cache-Control: no-cache\n/config.js\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n')
+open(os.path.join(DST,'robots.txt'),'w').write('User-agent: *\nDisallow: /\n')
 print('ok', os.path.getsize(os.path.join(SRC,'index.html')),'->',os.path.getsize(os.path.join(DST,'index.html')))

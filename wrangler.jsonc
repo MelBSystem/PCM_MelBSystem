@@ -1,0 +1,9 @@
+// Publicação do PCM no Cloudflare: serve SOMENTE a pasta dist/ (código compactado).
+// O código-fonte (v2/), o app antigo e os arquivos de trabalho NÃO são publicados.
+{
+  "name": "pcm-melnex",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}
