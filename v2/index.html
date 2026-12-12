@@ -804,11 +804,16 @@ function lEquip(V){
   V.innerHTML=h;
   V.onclick=ev=>{const c=ev.target.closest('[data-q]');if(!c)return;S.eqSel=c.dataset.q;S.eqAba='eletrica';S.q='';$('#q').value='';scrollTo(0,0);render();};
 }
+function regDoEq(e,txt){const n=norm(txt);if(!n)return false;const nm=norm(e.nome),tg=norm(e.setor||'');
+  if(n===nm||n===norm(eqNomeTag(e)))return true;
+  if(tg&&(n===tg||new RegExp('(^|[^a-z0-9.])'+tg.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![a-z0-9.])').test(n)))return true;
+  const sem=n.replace(/\s*\([^)]*\)\s*$/,'').trim();return sem===nm;}
+function histDoEq(e){const a=aba('Histórico');return recentes(a,a.linhas.filter(r=>regDoEq(e,v(a,r,'Equipamento'))));}
 function detEquip(V,id){
   const e=equipLista().find(x=>x.id===id);if(!e){S.eqSel=null;lEquip(V);return;}
   $('#ttl').textContent='← '+(e.setor||'')+' '+e.nome;$('#ttl').style.cursor='pointer';$('#ttl').onclick=()=>{S.eqSel=null;$('#ttl').onclick=null;$('#ttl').style.cursor='';render();};
-  const L=ligacoes(e);const ab=S.eqAba||'eletrica';const adm=isEd();
-  const tabs=[['eletrica','Elétrica ('+e.itens.length+')'],['pecas','Peças ('+L.pecas.length+')'],['man','Manutenção ('+L.tarefas.length+')']].concat(e.manual||L.man.length?[['manual','Manual ('+L.man.length+')']]:[]).concat([['dados','Dados']]);
+  const L=ligacoes(e);const HE=histDoEq(e);const ab=S.eqAba||'eletrica';const adm=isEd();
+  const tabs=[['eletrica','Elétrica ('+e.itens.length+')'],['pecas','Peças ('+L.pecas.length+')'],['hist','Histórico ('+HE.length+')'],['man','Plano ('+L.tarefas.length+')']].concat(e.manual||L.man.length?[['manual','Manual ('+L.man.length+')']]:[]).concat([['dados','Dados']]);
   let h='<div class="btns" style="margin-top:8px"><button class="btn" id="eqV">← Voltar</button>'+(e.itens.length?'<button class="btn" id="eqEsq">📐 Esquema deste equipamento</button>':'')+(adm?'<button class="btn" id="eqEd">✏️ '+(isAdm()?'Editar / excluir':'Editar')+' equipamento</button>':'')+'</div>'+blocoFotosV(EQ_AB,e.id,'Foto do equipamento')+((IV=>IV.length?'<div class="box" style="margin:8px 0"><b>⚡ Inversor'+(IV.length>1?'es':'')+'</b>'+IV.map(x=>'<div class="cm"><b>'+esc(x.tag)+'</b> · '+esc(x.mod)+' ('+esc(x.kwi)+' kW) · motor '+esc(x.mot)+' '+esc(x.pm)+'</div>').join('')+'<div class="btns"><button class="btn" id="eqInv">Ver ficha e iguais</button></div></div>':'')(invDoEquip(e.setor)))+'<div class="seg">'+tabs.map(([k,t])=>'<button data-ea="'+k+'" aria-pressed="'+(ab===k)+'">'+esc(t)+'</button>').join('')+'</div>';
   if(ab==='eletrica'){
     const I=e.itens.filter(i=>busca(i.tag+' '+i.desc+' '+i.cod+' '+i.fam+' '+i.local));
@@ -834,6 +839,12 @@ function detEquip(V,id){
     h+=(adm&&e.setor?'<div class="btns" style="margin-top:4px"><button class="btn p" id="eqNt">+ Tarefa para '+esc(e.setor)+'</button></div>':'')+(T.length?'<div class="list" style="margin-top:8px">'+T.map(r=>{const st=stTarefa(m,r);return '<button class="card" data-tf="'+esc(r[0])+'"><div class="ci"><div class="cd">'+esc(v(m,r,'Tarefa'))+'</div><div class="cm">'+esc(r[0])+' · '+esc(v(m,r,'Tipo'))+' · '+esc(v(m,r,'Periodicidade'))+'</div><div class="cm">Última: '+esc(br(v(m,r,'Última'))||'—')+' · Próxima: '+esc(br(v(m,r,'Próxima'))||'—')+'</div></div><div class="rt"><span class="tag '+st[1]+'">'+esc(st[0])+'</span></div></button>';}).join('')+'</div>'
       :'<div class="empty">'+(e.setor?'Sem plano de manutenção para '+esc(e.setor)+'.':'Defina o Setor/TAG deste equipamento para ligar as tarefas.')+'</div>');
   }
+  if(ab==='hist'){
+    const ha=aba('Histórico');const T=HE.filter(r=>busca(r.join(' ')));
+    const tp=T.reduce((s,r)=>s+num(v(ha,r,'Tempo parado','Tempo')),0);
+    h+=T.length?'<div class="note" style="margin:6px 0">'+T.length+' registro(s)'+(tp?' · '+Math.round(tp)+' min de máquina parada':'')+'</div><div class="list">'+T.map(r=>'<button class="card" data-he="'+ha.linhas.indexOf(r)+'"><div class="ci"><div class="cd">'+esc(v(ha,r,'Defeito','Descrição','Serviço','Tarefa')||'(sem descrição)')+'</div><div class="cm">'+esc(br(v(ha,r,'Data')))+(v(ha,r,'Área')?' · '+esc(v(ha,r,'Área')):'')+(v(ha,r,'Respons')?' · '+esc(v(ha,r,'Respons')):'')+'</div>'+(v(ha,r,'Ação')?'<div class="cm">'+esc(v(ha,r,'Ação'))+'</div>':'')+'</div><div class="rt"><span class="tag '+(norm(v(ha,r,'Tipo')).includes('corret')?'w':'')+'">'+esc(v(ha,r,'Tipo')||'—')+'</span>'+(num(v(ha,r,'Tempo parado','Tempo'))?'<div style="font-size:12px;margin-top:4px">'+esc(v(ha,r,'Tempo parado','Tempo'))+' min</div>':'')+'</div></button>').join('')+'</div>'
+      :'<div class="empty">Nenhuma manutenção registrada para este equipamento ainda.</div>';
+  }
   if(ab==='manual'){
     const mp=aba('manuais_pecas');const M=L.man.filter(r=>busca(r.join(' ')));
     h+=(VMAP[e.manual]?'<div class="btns" style="margin-top:4px"><button class="btn" id="eqVs">Vistas explodidas</button></div>':'')+'<div class="list" style="margin-top:8px">'+M.map(r=>'<button class="card" data-mp="'+esc(r[0])+'">'+thumb(v(mp,r,'Imagem ID'))+'<div class="ci"><div class="cd">'+esc(v(mp,r,'Descrição'))+'</div><div class="cc">'+esc(v(mp,r,'Código')||'sem código')+'</div><div class="cm">Item '+esc(v(mp,r,'Item'))+' · Qtd '+esc(v(mp,r,'Qtd'))+'</div></div></button>').join('')+'</div>';
@@ -843,6 +854,9 @@ function detEquip(V,id){
   }
   V.innerHTML=h;
   $('#eqV').onclick=()=>{S.eqSel=null;$('#ttl').onclick=null;render();};
+  V.querySelectorAll('[data-he]').forEach(c=>c.onclick=()=>{const a=aba('Histórico');const r=a.linhas[+c.dataset.he];if(!r)return;abre('<div class="ph"><b>Registro</b><button class="lnk" data-x>Fechar</button></div><div class="kv">'+a.cab.map((cc,i)=>r[i]!==''?'<b>'+esc(cc)+'</b><span>'+(/^pecas/.test(norm(cc))?pecasHtml(r[i]):esc(r[i]))+'</span>':'').join('')+'</div>'+blocoFotos('Histórico',r)+botoesAdm('hR'));
+    ligaFotos('Histórico',r,()=>c.click());
+    if($('#hREd')){$('#hREd').onclick=()=>formHist(null,r);$('#hRDl').onclick=()=>excluirLinha('Histórico',r,'este registro de manutenção');}});
   const ivB=$('#eqInv');if(ivB)ivB.onclick=()=>abreInversores(e.setor);
   ligaFotosV(V,renderLista);
   if(adm)$('#eqEd').onclick=()=>{const antes=eqNomeTag(e);editarLinha(EQ_AB,e.r,{id:e.id},e.nome,async()=>{const e2=equipLista().find(x=>x.id===e.id);if(!e2)return;const novo=eqNomeTag(e2);if(novo===antes)return;const ha=aba('Histórico');const R=ha.linhas.filter(r=>String(v(ha,r,'Equipamento')).trim()===antes);for(const r of R){const ref=refLinha('Histórico',r);await enfileira(Object.assign({},ref,{tipo:'atualizar',aba:'Histórico',admin:true,campos:{'Equipamento':novo}}));}if(R.length)toast(R.length+' registro(s) de manutenção passaram para “'+novo+'”');},{avisoExcluir:e.itens.length?'Os '+e.itens.length+' itens elétricos deste equipamento também serão excluídos.':'',aoExcluir:async()=>{for(const i of e.itens){await excluiFotosDo(IT_AB,i.r);await enfileira({tipo:'excluir',aba:IT_AB,id:i.id,admin:true});}S.eqSel=null;}});};
