@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Marcador de Truco</title>
+<meta name="theme-color" content="#16301f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Truco">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#0f1a14; --felt:#16301f; --card:#1d3a27; --line:#2c5239;
+    --txt:#f1f5ef; --mut:#9db8a5; --gold:#f2c14e; --red:#e5533d; --ok:#4fc26e;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:radial-gradient(circle at 50% 0%,#1f4a2e 0%,var(--bg) 70%);color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  .wrap{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  h1{font-size:22px;margin:0;letter-spacing:.5px}
+  h1 span{color:var(--gold)}
+  .meta{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+  select{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px}
+  .player{background:linear-gradient(180deg,var(--card),var(--felt));border:1px solid var(--line);border-radius:16px;
+    padding:12px 14px;margin-bottom:12px;position:relative;transition:box-shadow .2s,border-color .2s}
+  .player.lead{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+  .player.win{border-color:var(--ok);box-shadow:0 0 18px rgba(79,194,110,.45)}
+  .top{display:flex;align-items:center;gap:10px}
+  .dot{width:12px;height:12px;border-radius:50%;flex:none}
+  input.name{flex:1;min-width:0;background:transparent;border:none;border-bottom:1px dashed var(--line);color:var(--txt);
+    font-size:18px;font-weight:600;padding:4px 2px;outline:none}
+  input.name:focus{border-bottom-color:var(--gold)}
+  input.name::placeholder{color:var(--mut);font-weight:400}
+  .wins{font-size:12px;color:var(--mut);white-space:nowrap}
+  .wins b{color:var(--gold);font-size:14px}
+  .mid{display:flex;align-items:center;justify-content:space-between;margin:8px 0 6px}
+  .score{font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .score small{font-size:16px;color:var(--mut);font-weight:500}
+  .falta{font-size:12px;color:var(--mut);text-align:right}
+  .bar{height:6px;background:#0b140f;border-radius:4px;overflow:hidden;margin-bottom:10px}
+  .bar i{display:block;height:100%;width:0;border-radius:4px;transition:width .25s}
+  .btns{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:6px}
+  button{font:inherit;cursor:pointer;border:none;border-radius:10px;padding:12px 0;font-weight:700;font-size:16px;
+    background:#27503a;color:var(--txt);transition:transform .08s,filter .15s}
+  button:active{transform:scale(.94);filter:brightness(1.2)}
+  button.minus{background:#4a2420;color:#ffb3a8}
+  button.big{background:var(--gold);color:#1b1405}
+  .lbl{display:block;font-size:9px;font-weight:600;opacity:.75;margin-top:2px;letter-spacing:.3px}
+  .actions{display:flex;gap:8px;margin-top:6px}
+  .actions button{flex:1;font-size:14px;padding:12px 6px;background:var(--card);border:1px solid var(--line)}
+  .actions button.danger{color:#ffb3a8}
+  .banner{display:none;text-align:center;background:var(--ok);color:#06210f;border-radius:14px;padding:14px;margin-bottom:12px;font-weight:800;font-size:18px}
+  .banner.show{display:block}
+  .banner button{margin-top:8px;background:#06210f;color:#fff;padding:10px 18px;font-size:14px}
+  .log{margin-top:14px;font-size:12px;color:var(--mut);max-height:120px;overflow:auto;border-top:1px solid var(--line);padding-top:8px}
+  .log div{padding:2px 0}
+  footer{text-align:center;font-size:11px;color:var(--mut);margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Marcador de <span>Truco</span></h1>
+    <label class="meta">Jogo a
+      <select id="alvo">
+        <option value="12">12</option>
+        <option value="15">15</option>
+        <option value="24" selected>24</option>
+        <option value="30">30</option>
+      </select>
+    </label>
+  </header>
+
+  <div class="banner" id="banner">
+    <div id="bannerTxt"></div>
+    <button id="novaBtn">Nova partida</button>
+  </div>
+
+  <div id="players"></div>
+
+  <div class="actions">
+    <button id="desfazer">↶ Desfazer</button>
+    <button id="zerar">Zerar partida</button>
+    <button id="zerarTudo" class="danger">Zerar tudo</button>
+  </div>
+
+  <div class="log" id="log"></div>
+  <footer>Toque no nome para editar • os pontos ficam salvos neste aparelho</footer>
+</div>
+
+<script>
+const CORES = ['#f2c14e','#5ab0f2','#e5533d'];
+const KEY = 'marcador-truco-3';
+let state = {
+  alvo: 24,
+  jogadores: [
+    {nome:'', pts:0, vit:0},
+    {nome:'', pts:0, vit:0},
+    {nome:'', pts:0, vit:0}
+  ],
+  hist: [],   // {i, d}
+  log: []
+};
+
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.jogadores) state = Object.assign(state, s); }catch(e){}
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+const nomeDe = i => state.jogadores[i].nome.trim() || ('Jogador ' + (i+1));
+const vencedor = () => state.jogadores.findIndex(j => j.pts >= state.alvo);
+
+function build(){
+  const box = document.getElementById('players');
+  box.innerHTML = '';
+  state.jogadores.forEach((j,i)=>{
+    const el = document.createElement('div');
+    el.className = 'player'; el.id = 'p'+i;
+    el.innerHTML = `
+      <div class="top">
+        <span class="dot" style="background:${CORES[i]}"></span>
+        <input class="name" maxlength="20" placeholder="Nome do jogador ${i+1}" value="${j.nome.replace(/"/g,'&quot;')}">
+        <span class="wins">Vitórias <b>${j.vit}</b></span>
+      </div>
+      <div class="mid">
+        <div class="score"><span class="n">${j.pts}</span> <small>/ <span class="a">${state.alvo}</span></small></div>
+        <div class="falta"></div>
+      </div>
+      <div class="bar"><i style="background:${CORES[i]}"></i></div>
+      <div class="btns">
+        <button class="minus" data-d="-1">−1</button>
+        <button data-d="1">+1</button>
+        <button data-d="2">+2<span class="lbl">ENVIDO</span></button>
+        <button data-d="3">+3<span class="lbl">RETRUCO/FLOR</span></button>
+        <button class="big" data-d="4">+4<span class="lbl">VALE 4</span></button>
+      </div>`;
+    el.querySelector('input').addEventListener('input', e=>{ j.nome = e.target.value; save(); render(); });
+    el.querySelectorAll('button[data-d]').forEach(b=> b.addEventListener('click', ()=> add(i, +b.dataset.d)));
+    box.appendChild(el);
+  });
+}
+
+function add(i, d){
+  if(vencedor() !== -1 && d > 0) return;
+  const j = state.jogadores[i];
+  const antes = j.pts;
+  j.pts = Math.max(0, j.pts + d);
+  const real = j.pts - antes;
+  if(real === 0) return;
+  state.hist.push({i, d:real});
+  state.log.unshift(`${nomeDe(i)}: ${real>0?'+':''}${real} → ${j.pts}`);
+  state.log = state.log.slice(0,40);
+  if(navigator.vibrate) try{navigator.vibrate(25)}catch(e){}
+  if(j.pts >= state.alvo){
+    j.vit++;
+    state.hist[state.hist.length-1].venceu = true;
+    state.log.unshift(`🏆 ${nomeDe(i)} venceu a partida!`);
+  }
+  save(); render();
+}
+
+function desfazer(){
+  const h = state.hist.pop(); if(!h) return;
+  const j = state.jogadores[h.i];
+  if(h.venceu) j.vit = Math.max(0, j.vit-1);
+  j.pts = Math.max(0, j.pts - h.d);
+  state.log.unshift(`↶ desfeito (${nomeDe(h.i)})`);
+  save(); render();
+}
+
+function novaPartida(){
+  state.jogadores.forEach(j=> j.pts = 0);
+  state.hist = [];
+  state.log.unshift('— nova partida —');
+  save(); render();
+}
+
+function render(){
+  const v = vencedor();
+  const max = Math.max(...state.jogadores.map(j=>j.pts));
+  state.jogadores.forEach((j,i)=>{
+    const el = document.getElementById('p'+i);
+    el.querySelector('.n').textContent = j.pts;
+    el.querySelector('.a').textContent = state.alvo;
+    el.querySelector('.wins b').textContent = j.vit;
+    const falta = Math.max(0, state.alvo - j.pts);
+    el.querySelector('.falta').innerHTML = falta ? `faltam<br><b style="font-size:18px;color:var(--txt)">${falta}</b>` : '<b style="color:var(--ok);font-size:16px">GANHOU</b>';
+    el.querySelector('.bar i').style.width = Math.min(100, j.pts/state.alvo*100) + '%';
+    el.classList.toggle('win', i === v);
+    el.classList.toggle('lead', v === -1 && j.pts === max && max > 0);
+  });
+  const ban = document.getElementById('banner');
+  ban.classList.toggle('show', v !== -1);
+  if(v !== -1) document.getElementById('bannerTxt').textContent = `🏆 ${nomeDe(v)} ganhou!`;
+  document.getElementById('alvo').value = state.alvo;
+  document.getElementById('log').innerHTML = state.log.map(l=>`<div>${l.replace(/</g,'&lt;')}</div>`).join('');
+}
+
+document.getElementById('alvo').addEventListener('change', e=>{ state.alvo = +e.target.value; save(); render(); });
+document.getElementById('desfazer').onclick = desfazer;
+document.getElementById('novaBtn').onclick = novaPartida;
+function duploToque(btn, acao){
+  const txt = btn.textContent; let armado = false, t;
+  btn.addEventListener('click', ()=>{
+    if(!armado){ armado = true; btn.textContent = 'Toque de novo'; t = setTimeout(()=>{armado=false; btn.textContent=txt;}, 2500); return; }
+    clearTimeout(t); armado = false; btn.textContent = txt; acao();
+  });
+}
+duploToque(document.getElementById('zerar'), novaPartida);
+duploToque(document.getElementById('zerarTudo'), ()=>{
+  state.jogadores.forEach(j=>{ j.pts=0; j.vit=0; });
+  state.hist=[]; state.log=[]; save(); render();
+});
+
+load(); build(); render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
