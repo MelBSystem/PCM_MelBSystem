@@ -554,11 +554,11 @@ function lPecas(V){
   const L=a.linhas.filter(r=>{
     if(S.chip==='A comprar'){if(!estPeca(a,r).falta)return false;}
     else if(S.chip&&v(a,r,'Tipo')!==S.chip)return false;
-    return busca(r.join(' '));
+    return busca(r.join(' ')+' '+nomeEqTag(v(a,r,'Equipamento')));
   });
   V.innerHTML='<div class="bar"><span>'+L.length+' peças</span></div><div class="list">'+L.slice(0,S.lim).map(r=>{
     const id=r[0],st=estPeca(a,r),un=v(a,r,'Un');
-    return '<button class="card" data-p="'+esc(id)+'">'+thumb(S.d.imgApp&&S.d.imgApp.indexOf(id)>=0||S.img[id]?id:'')+'<div class="ci"><div class="cd">'+esc(v(a,r,'Descrição'))+'</div><div class="cc">'+esc(v(a,r,'Código'))+'</div><div class="cm">'+esc(id)+' · '+esc(v(a,r,'Fabricante'))+' · '+esc(v(a,r,'Equipamento'))+'</div></div><div class="rt">'+esc(st.e)+' <span class="cm">'+esc(un||'un')+'</span>'+(st.falta?'<div><span class="tag c">comprar</span></div>':'')+'</div></button>';
+    return '<button class="card" data-p="'+esc(id)+'">'+thumb(S.d.imgApp&&S.d.imgApp.indexOf(id)>=0||S.img[id]?id:'')+'<div class="ci"><div class="cd">'+esc(v(a,r,'Descrição'))+'</div><div class="cc">'+esc(v(a,r,'Código'))+'</div><div class="cm">'+esc(id)+' · '+esc(v(a,r,'Fabricante'))+' · '+esc(nomeEqTag(v(a,r,'Equipamento')))+'</div></div><div class="rt">'+esc(st.e)+' <span class="cm">'+esc(un||'un')+'</span>'+(st.falta?'<div><span class="tag c">comprar</span></div>':'')+'</div></button>';
   }).join('')+'</div>'+mais(L.length);
   V.querySelector('.list').onclick=e=>{const c=e.target.closest('[data-p]');if(c)detPeca('Peças',c.dataset.p);};
 }
@@ -584,7 +584,7 @@ function detPeca(nAba,id){
   abre('<div class="ph"><b>'+esc(id)+'</b><button class="lnk" data-x>Fechar</button></div>'+botoesAdm('pA')+
     (b?'<img class="big" src="data:image/jpeg;base64,'+b+'" alt="Imagem da peça">':'<div class="note">Sem imagem.</div>')+
     (podeLancar()?'<div class="btns"><label class="btn">📷 '+(b?'Trocar imagem':'Adicionar foto')+'<input type="file" accept="image/*" id="fi" hidden></label></div>':'')+
-    '<div class="kv">'+campos.map(([c,x])=>'<b>'+esc(c)+'</b><span>'+esc(x)+'</span>').join('')+'</div>'+
+    '<div class="kv">'+campos.map(([c,x])=>'<b>'+esc(c)+'</b><span>'+esc(/^equipamento$/i.test(norm(c))?nomeEqTag(x):x)+'</span>').join('')+'</div>'+
     (podeLancar()?'<div class="box" style="margin:8px 0"><b>Estoque</b><div class="note">Atual: <b id="eAt">'+esc(v(a,r,'Estoque atual')||'0')+'</b> — use + para entrada e − para baixa</div><div class="stepper"><button id="sm">−</button><input id="sq" class="f" inputmode="numeric" value="1"><button id="sp">+</button></div><div class="btns"><button class="btn" id="eBx">Dar baixa</button><button class="btn" id="eEn">Dar entrada</button></div></div>'+
     '<div class="two"><div><label>Estoque mínimo</label><input id="eMin" class="f" inputmode="numeric" value="'+esc(v(a,r,'Estoque mín'))+'"></div><div><label>Local</label><input id="eLoc" class="f" value="'+esc(v(a,r,'Local'))+'"></div></div>'+
     '<label>Link de compra</label><input id="eLk" class="f" type="url" value="'+esc(link)+'"><label>Loja</label><input id="eLj" class="f" value="'+esc(loja)+'">'+
@@ -732,6 +732,7 @@ function editarLinha(nAba,r,opBase,titulo,depois,opts){
   abre('<div class="ph"><b>Editar '+esc(titulo)+'</b><button class="lnk" data-x>Fechar</button></div>'+
     cols.map(([c,i])=>'<label>'+esc(c)+'</label>'+(longo(c)?'<textarea class="f" data-i="'+i+'">'+esc(r[i])+'</textarea>':'<input class="f" data-i="'+i+'" value="'+esc(r[i])+'">')).join('')+
     '<div class="btns" style="position:sticky;bottom:0;background:var(--sf);padding:8px 0"><button class="btn p" id="edS">Salvar alterações</button>'+(opts.semExcluir||!isAdm()?'':'<button class="btn" id="edX" style="color:var(--cr)">🗑️ Excluir</button>')+'</div><div class="note">Campos calculados pela planilha (fórmulas) não são alterados.'+(isAdm()?'':' Para excluir, fale com o administrador.')+'</div>');
+  if(nAba==='Peças'){const ie=col(a.cab,'Equipamento');const el=ie>=0&&$('#pane').querySelector('[data-i="'+ie+'"]');if(el)botaoLista(el,true);}
   const ex=$('#edX');if(ex)ex.onclick=()=>excluirLinha(nAba,r,titulo,opts.aoExcluir,opts.avisoExcluir);
   $('#edS').onclick=async()=>{
     const campos={};$('#pane').querySelectorAll('[data-i]').forEach(el=>{const i=+el.dataset.i;const nv=el.value.trim();if(nv!==String(r[i]==null?'':r[i]).trim())campos[a.cab[i]]=nv;});
@@ -782,7 +783,7 @@ function ligacoes(e){
   const p=aba('Peças'),m=aba(MN),mo=aba('Motores');
   const pecas=new Map();const quadro=/quadro principal/i.test(e.nome);
   const porCod={};p.linhas.forEach(r=>{const c=codDig(v(p,r,'Código'));if(c)(porCod[c]=porCod[c]||[]).push(r);});
-  if(e.setor)p.linhas.forEach(r=>{const q=norm(v(p,r,'Equipamento'));if(q===norm(e.setor)||(quadro&&q==='quadro'))pecas.set(r[0],r);});
+  if(e.setor)p.linhas.forEach(r=>{const q=norm(tagSimples(v(p,r,'Equipamento')));if(q===norm(e.setor)||(quadro&&q==='quadro'))pecas.set(r[0],r);});
   e.itens.forEach(i=>{i.pecas=porCod[codDig(i.cod)]||[];i.pecas.forEach(r=>pecas.set(r[0],r));const mr=mo.linhas.find(x=>String(x[0]).trim()===i.tag);i.motor=mr?{pot:v(mo,mr,'Potência'),acion:v(mo,mr,'Acionamento'),modelo:v(mo,mr,'Modelo'),disj:v(mo,mr,'Disjuntor'),freio:v(mo,mr,'Freio')}:null;});
   const tarefas=e.setor?m.linhas.filter(r=>norm(v(m,r,'Equipamento'))===norm(e.setor)):[];
   const man=e.manual?aba('manuais_pecas').linhas.filter(r=>v(aba('manuais_pecas'),r,'Aba origem')===e.manual):[];
@@ -972,7 +973,8 @@ function rotMAba(k,t){if(k!=='prox')return esc(t);const n=nAvisos();return esc(t
 function avisoProx(){const n=nAvisos();if(!n)return '';const L=proximas().filter(x=>x.falta<=AVISO_DIAS);const at=L.filter(x=>x.falta<0).length;
   return '<button class="aviso" data-ma="prox">⚠️<span><b>'+n+' manutenç'+(n===1?'ão':'ões')+' próxima'+(n===1?'':'s')+'</b>'+(at?' ('+at+' atrasada'+(at===1?'':'s')+')':'')+' — toque para ver e organizar a equipe.</span></button>';}
 function faltaTxt(f){return f<0?'atrasada há '+(-f)+' dia'+(f===-1?'':'s'):f===0?'é hoje':f===1?'amanhã':'em '+f+' dias';}
-function nomeEqTag(t){const e=equipLista().find(x=>x.setor===t);return e?e.nome+' ('+t+')':t;}
+function tagSimples(x){x=String(x==null?'':x).trim();const m=x.match(/\(([^()]+)\)\s*$/);return m?m[1].trim():x;}
+function nomeEqTag(t){t=String(t==null?'':t).trim();if(!t||/\([^()]+\)\s*$/.test(t))return t;const n=norm(t);const e=equipLista().find(x=>x.setor&&norm(x.setor)===n);return e?e.nome+' ('+e.setor+')':t;}
 function chipsPrazo(id){return '<div class="chd" id="'+id+'">'+PRAZOS.map(([d,t])=>'<button type="button" data-dd="'+d+'">'+t+'</button>').join('')+'</div>';}
 function ligaChips(id,inp,depois){const c=$('#'+id);if(!c)return;const marca=()=>c.querySelectorAll('[data-dd]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dd===String(num(inp.value)))));
   c.onclick=e=>{const b=e.target.closest('[data-dd]');if(!b)return;inp.value=b.dataset.dd;marca();if(depois)depois(+b.dataset.dd,b.textContent);};inp.addEventListener('input',marca);marca();}
@@ -1256,7 +1258,7 @@ function equipOpcoes(){
   const ord=areasEq().concat(['Outros']);
   return L.sort((a,b)=>(ord.indexOf(a.grp)-ord.indexOf(b.grp))||String(a.tag).localeCompare(String(b.tag),'pt',{numeric:true})||a.nome.localeCompare(b.nome,'pt'));
 }
-function botaoLista(inp){if(!inp||inp.dataset.bl)return;inp.dataset.bl=1;const w=document.createElement('div');w.style.cssText='display:flex;gap:8px';inp.parentNode.insertBefore(w,inp);inp.style.flex='1';w.appendChild(inp);const b=document.createElement('button');b.type='button';b.className='btn';b.style.whiteSpace='nowrap';b.textContent='📋 Lista';b.onclick=()=>escolheEquip(inp,true);w.appendChild(b);}
+function botaoLista(inp,cheio){if(!inp||inp.dataset.bl)return;inp.dataset.bl=1;const w=document.createElement('div');w.style.cssText='display:flex;gap:8px';inp.parentNode.insertBefore(w,inp);inp.style.flex='1';w.appendChild(inp);const b=document.createElement('button');b.type='button';b.className='btn';b.style.whiteSpace='nowrap';b.textContent='📋 Lista';b.onclick=()=>escolheEquip(inp,!cheio);w.appendChild(b);}
 function escolheEquip(alvo,soTag){
   const O=equipOpcoes();
   const d=document.createElement('div');d.className='sheet';d.id='eqPick';d.style.zIndex='40';
@@ -1314,7 +1316,7 @@ function formNovo(nAba,titulo,cfg){
 }
 function formNovaPeca(pre,aoCriar){formNovo('Peças',pre?'Novo modelo de refletor':'Nova peça',{nome:'Peça',obrig:['Descrição'],manter:['Tipo','Equipamento','Conjunto / Categoria','Fabricante','Origem','Local'],pre:Object.assign({Un:'un'},pre||{}),
   id:cp=>{const t=cp('Tipo');return proxIdPref('Peças',prefPeca(t?t.value.trim():''));},
-  depois:cp=>{const e=cp('Equipamento');if(e)botaoLista(e);},abrir:id=>aoCriar?aoCriar(id):detPeca('Peças',id)});}
+  depois:cp=>{const e=cp('Equipamento');if(e)botaoLista(e,true);},abrir:id=>aoCriar?aoCriar(id):detPeca('Peças',id)});}
 function formNovoEquip(){formNovo(EQ_AB,'Novo equipamento',{nome:'Equipamento',obrig:['Equipamento'],manter:['Origem','Área / local'],pre:{Qtd:'1'},
   id:()=>proxIdPref(EQ_AB,'EQ'),abrir:id=>{S.eqSel=id;S.eqAba='eletrica';render();}});}
 /* ---- escolher peças cadastradas (aba Peças) para o lançamento de manutenção ---- */
