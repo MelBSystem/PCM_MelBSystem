@@ -577,7 +577,7 @@ function lPecas(V){
 function lSerras(V){
   const a=aba('manuais_pecas');
   const L=a.linhas.filter(r=>(!S.chip||v(a,r,'Aba origem')===S.chip)&&busca(r.join(' ')));
-  V.innerHTML=(S.chip?blocoFotosV(FT_SERRA,S.chip,'Foto da serra · '+nomeFiltro(S.chip,'serras')):'')+'<div class="bar"><span>'+L.length+' peças</span>'+(S.chip?'<button class="lnk" id="vv">Vistas explodidas</button>':'')+'</div><div class="list">'+L.slice(0,S.lim).map(r=>{
+  V.innerHTML=(S.chip?blocoFotosV(FT_SERRA,S.chip,'Foto da serra · '+nomeFiltro(S.chip,'serras'))+manBtn([S.chip]):'')+'<div class="bar"><span>'+L.length+' peças</span>'+(S.chip?'<button class="lnk" id="vv">Vistas explodidas</button>':'')+'</div><div class="list">'+L.slice(0,S.lim).map(r=>{
     const est=v(a,r,'Estoque atual');
     return '<button class="card" data-p="'+esc(r[0])+'">'+thumb(v(a,r,'Imagem ID'))+'<div class="ci"><div class="cd">'+esc(v(a,r,'Descrição'))+'</div><div class="cc">'+esc(v(a,r,'Código')&&v(a,r,'Código')!=='—'?v(a,r,'Código'):'sem código')+'</div><div class="cm"><span class="tag">'+esc(nomeFiltro(v(a,r,'Aba origem'),'serras'))+'</span>Item '+esc(v(a,r,'Item'))+' · Qtd '+esc(v(a,r,'Qtd'))+'</div></div>'+(est!==''?'<div class="rt">'+esc(est)+'</div>':'')+'</button>';
   }).join('')+'</div>'+mais(L.length);
@@ -594,6 +594,7 @@ function detPeca(nAba,id){
   const busc='https://www.google.com/search?q='+encodeURIComponent((v(a,r,'Código')||'')+' '+v(a,r,'Descrição')+' '+(v(a,r,'Fabricante')||''));
   abre('<div class="ph"><b>'+esc(id)+'</b><button class="lnk" data-x>Fechar</button></div>'+botoesAdm('pA')+
     (b?'<img class="big" src="data:image/jpeg;base64,'+b+'" alt="Imagem da peça">':'<div class="note">Sem imagem.</div>')+
+    (serra?manBtn([v(a,r,'Aba origem')],(String(v(a,r,'Fonte')).match(/p[áa]g\.?\s*(\d+)/i)||[])[1],'Ver no manual'):'')+
     (podeLancar()?'<div class="btns"><label class="btn">📷 '+(b?'Trocar imagem':'Adicionar foto')+'<input type="file" accept="image/*" id="fi" hidden></label></div>':'')+
     '<div class="kv">'+campos.map(([c,x])=>'<b>'+esc(c)+'</b><span>'+esc(/^equipamento$/i.test(norm(c))?nomeEqTag(x):x)+'</span>').join('')+'</div>'+
     (podeLancar()?'<div class="box" style="margin:8px 0"><b>Estoque</b><div class="note">Atual: <b id="eAt">'+esc(fmtQ(num(v(a,r,'Estoque atual'))))+(ehFrac(unDe(a,r),v(a,r,'Tipo'))?' '+esc(unDe(a,r)||'L'):'')+'</b> — use + para entrada e − para baixa'+(ehFrac(unDe(a,r),v(a,r,'Tipo'))?' (em '+esc(unDe(a,r)||'L')+'; aceita 0,5)':'')+'</div><div class="stepper"><button id="sm">−</button><input id="sq" class="f" inputmode="'+(ehFrac(unDe(a,r),v(a,r,'Tipo'))?'decimal':'numeric')+'" value="1"><button id="sp">+</button>'+(ehFrac(unDe(a,r),v(a,r,'Tipo'))?'<span style="align-self:center;font-weight:700">'+esc(unDe(a,r)||'L')+'</span>':'')+'</div><div class="btns"><button class="btn" id="eBx">Dar baixa</button><button class="btn" id="eEn">Dar entrada</button></div></div>'+
@@ -829,7 +830,7 @@ function detEquip(V,id){
   $('#ttl').textContent='← '+(e.setor||'')+' '+e.nome;$('#ttl').style.cursor='pointer';$('#ttl').onclick=()=>{S.eqSel=null;$('#ttl').onclick=null;$('#ttl').style.cursor='';render();};
   const L=ligacoes(e);const HE=histDoEq(e);const ab=S.eqAba||'eletrica';const adm=isEd();
   const tabs=[['eletrica','Elétrica ('+e.itens.length+')'],['pecas','Peças ('+L.pecas.length+')'],['hist','Histórico ('+HE.length+')'],['man','Plano ('+L.tarefas.length+')']].concat(e.manual||L.man.length?[['manual','Manual ('+L.man.length+')']]:[]).concat([['dados','Dados']]);
-  let h='<div class="btns" style="margin-top:8px"><button class="btn" id="eqV">← Voltar</button>'+(e.itens.length?'<button class="btn" id="eqEsq">📐 Esquema deste equipamento</button>':'')+(adm?'<button class="btn" id="eqEd">✏️ '+(isAdm()?'Editar / excluir':'Editar')+' equipamento</button>':'')+'</div>'+blocoFotosV(EQ_AB,e.id,'Foto do equipamento')+((IV=>IV.length?'<div class="box" style="margin:8px 0"><b>⚡ Inversor'+(IV.length>1?'es':'')+'</b>'+IV.map(x=>'<div class="cm"><b>'+esc(x.tag)+'</b> · '+esc(x.mod)+' ('+esc(x.kwi)+' kW) · motor '+esc(x.mot)+' '+esc(x.pm)+'</div>').join('')+'<div class="btns"><button class="btn" id="eqInv">Ver ficha e iguais</button></div></div>':'')(invDoEquip(e.setor)))+'<div class="seg">'+tabs.map(([k,t])=>'<button data-ea="'+k+'" aria-pressed="'+(ab===k)+'">'+esc(t)+'</button>').join('')+'</div>';
+  let h='<div class="btns" style="margin-top:8px"><button class="btn" id="eqV">← Voltar</button>'+(e.itens.length?'<button class="btn" id="eqEsq">📐 Esquema deste equipamento</button>':'')+(adm?'<button class="btn" id="eqEd">✏️ '+(isAdm()?'Editar / excluir':'Editar')+' equipamento</button>':'')+'</div>'+blocoFotosV(EQ_AB,e.id,'Foto do equipamento')+manBtn([e.manual,e.setor,e.nome])+((IV=>IV.length?'<div class="box" style="margin:8px 0"><b>⚡ Inversor'+(IV.length>1?'es':'')+'</b>'+IV.map(x=>'<div class="cm"><b>'+esc(x.tag)+'</b> · '+esc(x.mod)+' ('+esc(x.kwi)+' kW) · motor '+esc(x.mot)+' '+esc(x.pm)+'</div>').join('')+'<div class="btns"><button class="btn" id="eqInv">Ver ficha e iguais</button></div></div>':'')(invDoEquip(e.setor)))+'<div class="seg">'+tabs.map(([k,t])=>'<button data-ea="'+k+'" aria-pressed="'+(ab===k)+'">'+esc(t)+'</button>').join('')+'</div>';
   if(ab==='eletrica'){
     const I=e.itens.filter(i=>busca(i.tag+' '+i.desc+' '+i.cod+' '+i.fam+' '+i.local));
     GRUPOS_EQ.forEach(g=>{const G=I.filter(i=>i.grp===g);if(!G.length)return;
@@ -2419,6 +2420,73 @@ async function verificaVersao(){
       location.reload();};
   }catch(e){}
 }
+/* ================= MANUAIS DOS EQUIPAMENTOS (PDF dentro do app) =================
+ * Os PDFs ficam na pasta do Drive "Manuais do app (não renomear)" e são entregues só a usuários logados.
+ * O arquivo é ligado ao equipamento pelo nome: igual ao manual/equipamento (ex.: "Serra Fita Buster V")
+ * ou começando pela TAG (ex.: "ZLB 001 - Layout TAM Evisceração"). Depois de aberto uma vez, fica no celular (sem internet).
+ */
+let _manL=null,_manP=null;
+async function manLista(forca){
+  if(_manL&&!forca)return _manL;
+  if(!forca){try{const c=await get('kv','manlista');if(c&&Date.now()-c.t<6*3600e3){_manL=c.l;if(navigator.onLine&&Date.now()-c.t>600e3)manLista(true).catch(()=>{});return _manL;}}catch(e){}}
+  if(_manP)return _manP;
+  _manP=(async()=>{try{const l=await api('manuais');_manL=l||[];try{await put('kv','manlista',{t:Date.now(),l:_manL});}catch(e){}}catch(e){if(!_manL){try{const c=await get('kv','manlista');_manL=c?c.l:[];}catch(e2){_manL=[];}}}_manP=null;return _manL;})();
+  return _manP;}
+function manAcha(chaves){const L=_manL||[];for(const k0 of chaves){const k=norm(k0);if(!k)continue;const m=L.find(x=>norm(x.nome)===k)||L.find(x=>norm(x.nome).indexOf(k+' - ')===0);if(m)return m;}return null;}
+function manBtn(chaves,pag,rot){return '<div class="manslot" data-mk="'+esc(JSON.stringify((chaves||[]).filter(Boolean)))+'"'+(pag?' data-pg="'+esc(pag)+'"':'')+(rot?' data-rot="'+esc(rot)+'"':'')+'></div>';}
+async function ligaManuais(raiz){
+  const sl=[...(raiz||document).querySelectorAll('.manslot:not([data-ok])')];if(!sl.length)return;
+  sl.forEach(x=>x.dataset.ok='1');
+  await manLista();
+  sl.forEach(x=>{let ch=[];try{ch=JSON.parse(x.dataset.mk||'[]');}catch(e){}const m=manAcha(ch);if(!m)return;
+    const pg=x.dataset.pg;x.innerHTML='<button class="btn" style="width:100%;justify-content:flex-start;margin:8px 0;gap:10px;text-align:left"><span style="font-size:22px">📘</span><span style="flex:1"><b>'+esc(x.dataset.rot||'Manual do equipamento')+(pg?' · pág. '+esc(pg):'')+'</b><br><small style="color:var(--mu)">'+esc(m.nome)+' · '+(m.tam/1048576).toFixed(1).replace('.',',')+' MB</small></span><span>›</span></button>';
+    x.querySelector('button').onclick=()=>abreManual(m,+pg||1);});
+}
+new MutationObserver(()=>{if(document.querySelector('.manslot:not([data-ok])'))ligaManuais().catch(()=>{});}).observe(document.documentElement,{childList:true,subtree:true});
+let _pdfjs=null;
+function pdfjs(){if(_pdfjs)return _pdfjs;_pdfjs=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='lib/pdf.min.js';sc.onload=()=>{try{window.pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';ok(window.pdfjsLib);}catch(e){ko(e);}};sc.onerror=()=>{_pdfjs=null;ko(new Error('Não consegui carregar o leitor de PDF'));};document.head.appendChild(sc);});return _pdfjs;}
+async function manBytes(m,prog){
+  const k='man:'+m.id+':'+m.mod;
+  try{const c=await get('kv',k);if(c)return c;}catch(e){}
+  if(!navigator.onLine)throw new Error('Sem internet. Abra este manual uma vez com internet para ele ficar guardado no celular.');
+  const partes=[];let desde=0,total=m.tam||1;
+  do{const d=await api('manualParte',{id:m.id,desde});total=d.total;const bin=atob(d.b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);partes.push(u);desde+=u.length;prog(desde/total);if(!u.length)break;}while(desde<total);
+  const out=new Uint8Array(desde);let o=0;partes.forEach(u=>{out.set(u,o);o+=u.length;});
+  try{const ks=(await all('kv')).map(x=>x[0]).filter(x=>typeof x==='string'&&x.indexOf('man:'+m.id+':')===0&&x!==k);for(const x of ks)await del('kv',x);await put('kv',k,out);}catch(e){}
+  return out;}
+async function abreManual(m,pg){
+  const d=document.createElement('div');d.className='sheet';d.style.zIndex='45';
+  d.innerHTML='<div class="pane" style="max-width:none;width:100%;height:100%;max-height:100%;border-radius:0;display:flex;flex-direction:column;padding:0">'+
+    '<div class="ph" style="padding:10px 12px;margin:0;border-bottom:1px solid var(--ln)"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📘 '+esc(m.nome)+'</b><button class="lnk" id="mnX">Fechar</button></div>'+
+    '<div style="display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--ln);flex-wrap:wrap"><button class="btn" id="mnM" aria-label="Diminuir" style="margin:0;min-width:44px">−</button><button class="btn" id="mnP" aria-label="Aumentar" style="margin:0;min-width:44px">+</button><span style="flex:1"></span><span class="cm" id="mnPg">…</span><input id="mnIr" class="f" inputmode="numeric" placeholder="pág." style="width:64px;margin:0;text-align:center"><button class="btn" id="mnGo" style="margin:0">Ir</button></div>'+
+    '<div id="mnC" style="flex:1;overflow:auto;background:#3a3a3a;padding:10px 0;-webkit-overflow-scrolling:touch"><div id="mnSt" style="color:#fff;text-align:center;padding:40px 16px">Abrindo o manual…</div></div></div>';
+  document.body.appendChild(d);
+  let doc=null,esc_=1,obs=null;const C=$('#mnC');
+  const fecha=()=>{if(obs)obs.disconnect();if(doc)doc.destroy();d.remove();};$('#mnX').onclick=fecha;
+  try{
+    const [lib,bytes]=await Promise.all([pdfjs(),manBytes(m,f=>{const st=$('#mnSt');if(st)st.textContent='Baixando o manual… '+Math.round(f*100)+'% (só na primeira vez)';})]);
+    doc=await lib.getDocument({data:bytes.slice(0)}).promise;
+  }catch(e){const st=$('#mnSt');if(st)st.textContent=/desconhecida|unknown|not a function|Ação/i.test(e.message)?'O servidor ainda não tem a função de manuais. Atualize o Apps Script (arquivo ManuaisApp) e tente de novo.':e.message;return;}
+  const N=doc.numPages;$('#mnPg').textContent=N+' páginas';
+  const larg=()=>Math.max(200,(C.clientWidth-16)*esc_);
+  const monta=()=>{if(obs)obs.disconnect();C.innerHTML='';
+    for(let i=1;i<=N;i++){const w=document.createElement('div');w.dataset.p=i;w.style.cssText='margin:0 auto 10px;background:#fff;position:relative;width:'+larg()+'px;height:'+Math.round(larg()*1.414)+'px;box-shadow:0 2px 8px rgba(0,0,0,.4)';w.innerHTML='<span style="position:absolute;left:6px;top:4px;font-size:11px;color:#888">'+i+'</span>';C.appendChild(w);}
+    obs=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)desenha(+en.target.dataset.p);}),{root:C,rootMargin:'600px 0px'});
+    C.querySelectorAll('[data-p]').forEach(w=>obs.observe(w));};
+  const feitas={};
+  async function desenha(i){const w=C.querySelector('[data-p="'+i+'"]');if(!w||w.dataset.r==='1')return;w.dataset.r='1';
+    try{const pgo=await doc.getPage(i);const vp0=pgo.getViewport({scale:1});const W=larg();const sc=W/vp0.width;const dpr=Math.min(2.5,window.devicePixelRatio||1);const vp=pgo.getViewport({scale:sc*dpr});
+      const cv=document.createElement('canvas');cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);cv.style.cssText='display:block;width:'+W+'px;height:'+Math.round(vp0.height*sc)+'px';
+      w.style.height=Math.round(vp0.height*sc)+'px';await pgo.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;w.innerHTML='';w.appendChild(cv);feitas[i]=1;}catch(e){w.dataset.r='';}}
+  const atual=()=>{const ws=[...C.querySelectorAll('[data-p]')];const t=C.scrollTop+C.clientHeight/3;let a=1;ws.forEach(w=>{if(w.offsetTop<=t)a=+w.dataset.p;});return a;};
+  C.addEventListener('scroll',()=>{$('#mnPg').textContent='pág. '+atual()+' de '+N;},{passive:true});
+  const vai=n=>{n=Math.max(1,Math.min(N,n|0));const w=C.querySelector('[data-p="'+n+'"]');if(w)C.scrollTop=w.offsetTop-6;};
+  const zoom=f=>{const a=atual();esc_=Math.max(1,Math.min(4,esc_*f));monta();setTimeout(()=>vai(a),30);};
+  $('#mnP').onclick=()=>zoom(1.5);$('#mnM').onclick=()=>zoom(1/1.5);
+  $('#mnGo').onclick=()=>vai(+$('#mnIr').value);$('#mnIr').onkeydown=e=>{if(e.key==='Enter')vai(+$('#mnIr').value);};
+  monta();setTimeout(()=>{vai(pg||1);$('#mnPg').textContent='pág. '+(pg||1)+' de '+N;},50);
+}
+
 /* ---------------- início ---------------- */
 async function inicio(){
   if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});}catch(e){}}
