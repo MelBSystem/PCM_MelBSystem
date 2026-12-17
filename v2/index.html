@@ -684,7 +684,7 @@ function blocoFotosV(nAba,ch,titulo){
   const F=fotosDe(nAba,ch);const f=aba(FT_AB);if(!F.length&&!podeLancar())return '';
   const capa=F[0],cid=capa?String(capa[0]):'',cb=cid&&imgDe(cid);
   return '<div class="box ftv" data-fa="'+esc(nAba)+'" data-fc="'+esc(ch)+'" style="margin:8px 0"><b>📷 '+esc(titulo)+(F.length>1?' ('+F.length+')':'')+'</b>'+
-    (capa?'<button class="fthero" data-ft="'+esc(cid)+'" style="margin-top:8px">'+(cb?'<img src="data:image/jpeg;base64,'+cb+'" alt="'+esc(titulo)+'">':'<span class="note" style="display:block;padding:24px;text-align:center">'+(navigator.onLine?'baixando a foto…':'foto não baixada (sem internet)')+'</span>')+'</button>'+(v(f,capa,'Legenda')?'<div class="note">'+esc(v(f,capa,'Legenda'))+'</div>':''):'<div class="note">Nenhuma foto ainda.</div>')+
+    (capa?'<button class="fthero" data-ft="'+esc(cid)+'" style="margin-top:8px">'+(cb?'<img src="data:image/jpeg;base64,'+cb+'" alt="'+esc(titulo)+'">':'<span class="note" style="display:block;padding:24px;text-align:center">'+(navigator.onLine?(S.ftTent&&S.ftTent[cid]?'foto indisponível no servidor':'baixando a foto…'):'foto não baixada (sem internet)')+'</span>')+'</button>'+(v(f,capa,'Legenda')?'<div class="note">'+esc(v(f,capa,'Legenda'))+'</div>':''):'<div class="note">Nenhuma foto ainda.</div>')+
     (F.length>1?'<div class="ftgrid">'+F.slice(1).map(x=>{const id=String(x[0]);const b=imgDe(id);return '<button class="ftth" data-ft="'+esc(id)+'">'+(b?'<img src="data:image/jpeg;base64,'+b+'" alt="">':'<span>…</span>')+(v(f,x,'Legenda')?'<small>'+esc(v(f,x,'Legenda'))+'</small>':'')+'</button>';}).join('')+'</div>':'')+
     (podeLancar()?'<div class="btns"><label class="btn">📷 '+(F.length?'Adicionar outra foto':'Adicionar foto')+'<input type="file" accept="image/*" class="ftAddV" hidden multiple></label></div>':'')+'</div>';
 }
@@ -706,7 +706,8 @@ function ligaFotosV(raiz,reabre){
   raiz.querySelectorAll('.ftv').forEach(bx=>{const nAba=bx.dataset.fa,ch=bx.dataset.fc;
     const inp=bx.querySelector('.ftAddV');if(inp)inp.onchange=async ev=>{if(await anexaFotos(ev.target.files,nAba,ch))reabre();};
     bx.querySelectorAll('[data-ft]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();verFoto(nAba,b.dataset.ft,()=>{fecha();reabre();});});
-    if(fotosDe(nAba,ch).some(x=>!imgDe(String(x[0]))))falta=true;});
+    fotosDe(nAba,ch).forEach(x=>{const k=String(x[0]);if(!imgDe(k)&&!(S.ftTent||(S.ftTent={}))[k]){falta=true;S.ftTent[k]=1;}});});
+  // baixa uma vez só por foto: se a foto não existir no servidor, não fica recarregando a tela sem parar
   if(falta&&navigator.onLine&&!S.ftBx){S.ftBx=1;baixaImagens(true).then(()=>{S.ftBx=0;reabre();}).catch(()=>{S.ftBx=0;});}
 }
 /* painel de fotos de um item (motor, sensor, botoeira…) */
