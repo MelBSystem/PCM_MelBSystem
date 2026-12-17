@@ -475,6 +475,9 @@ $('#lgB').onclick=entrar;$('#lgP').onkeydown=e=>{if(e.key==='Enter')entrar();};
 function sair(){if(S.fila&&!confirmar('Há lançamentos não enviados. Sair mesmo assim? Eles continuam guardados neste celular e serão enviados no próximo acesso.'))return;const t=S.user&&S.user.token;let t1=null;try{t1=(JSON.parse(localStorage.getItem('pcm_user'))||{}).token;}catch(e){}if(t&&t!==t1&&navigator.onLine)api('sair',{token:t}).catch(()=>{});S.user=null;ls.set('pcm2_user',null);ls.set('pcm2_saiu',1);setTimeout(()=>location.reload(),300);}
 function confirmar(m){return window.confirm(m);}
 function podeLancar(){return S.user&&S.user.perfil!=='consultar';}
+/* usuários escolhidos pelo administrador para cadastrar peças e equipamentos novos (Config: perm:cadastro) */
+function cadNomes(){return cfg('perm:cadastro').split('|').map(x=>norm(x.trim())).filter(Boolean);}
+function podeCadastrar(){return !!(S.user&&(isAdm()||(podeLancar()&&cadNomes().indexOf(norm(S.user.nome))>=0)));}
 
 
 /* ---------------- telas ---------------- */
@@ -496,7 +499,7 @@ function render(){
   $('#ttl').textContent=S.tab==='equip'&&S.eqSel?'← '+S.eqSel:nomeTela(S.tab);aplicaNomes();
   $('#q').hidden=S.tab==='mais';
   const fab=$('#fab');
-  const fl={manut:{corr:'+ Corretiva',prev:'+ Preventiva',prox:'+ Preventiva',led:'+ Troca',hist:'+ Registro'}[S.mAba||'corr'],hist:'+ Registro',compras:'+ Item',check:S.ckModo==='itens'?'+ Item':'',led:'+ Troca',manual:isAdm()&&!S.mSel?'+ Tarefa':'',pecas:isAdm()?'+ Peça':'',equip:isAdm()&&!S.eqSel?'+ Equipamento':''}[S.tab];
+  const fl={manut:{corr:'+ Corretiva',prev:'+ Preventiva',prox:'+ Preventiva',led:'+ Troca',hist:'+ Registro'}[S.mAba||'corr'],hist:'+ Registro',compras:'+ Item',check:S.ckModo==='itens'?'+ Item':'',led:'+ Troca',manual:isAdm()&&!S.mSel?'+ Tarefa':'',pecas:podeCadastrar()?'+ Peça':'',equip:podeCadastrar()&&!S.eqSel?'+ Equipamento':''}[S.tab];
   fab.hidden=!(fl&&podeLancar());fab.textContent=fl||'';
   fab.onclick=S.tab==='manut'?(S.mAba==='led'?()=>formLed():()=>formHist({corr:'Corretiva',prev:'Preventiva',prox:'Preventiva'}[S.mAba||'corr'])):S.tab==='hist'?()=>formHist():S.tab==='compras'?()=>formCompra():S.tab==='check'?()=>formCkItem():S.tab==='led'?()=>formLed():S.tab==='manual'?()=>formTarefa():S.tab==='pecas'?()=>formNovaPeca():S.tab==='equip'?()=>formNovoEquip():null;
   chips();renderLista();
@@ -1307,7 +1310,9 @@ function formNovo(nAba,titulo,cfg){
     const campos={};C.forEach(([c,i])=>{const x=$('#nv'+i).value.trim();if(x!=='')campos[c]=numC(c)&&!isNaN(num(x))&&/^[\d.,]+$/.test(x)?num(x):x;});
     for(const o of (cfg.obrig||[]))if(!campos[o]){toast('Preencha: '+o);return;}
     const id=idAgora();campos[a.cab[0]]=id;
-    await enfileira({tipo:'incluir',aba:nAba,campos,admin:true});
+    // peças e equipamentos: quem tem permissão de cadastro grava sem precisar ser administrador
+    const livre=(nAba==='Peças'||nAba===EQ_AB)&&podeCadastrar();
+    await enfileira({tipo:'incluir',aba:nAba,campos,admin:!livre||isAdm()});
     toast(cfg.nome+' '+id+' cadastrado(a)');renderLista();
     if(outro){const keep={};(cfg.manter||[]).forEach(c=>{if(campos[c]!=null)keep[c]=campos[c];});formNovo(nAba,titulo,Object.assign({},cfg,{pre:keep}));}
     else{fecha();if(cfg.abrir)cfg.abrir(id);}
@@ -2252,7 +2257,7 @@ async function esqLista(q){
 async function lMais(V){
   const k=aba('Kits');const nf=S.fila;
   const imgs=Object.keys(S.img).length;
-  V.innerHTML='<div class="box"><b>'+esc(S.user.nome)+'</b><div class="note">Perfil: '+esc(S.user.perfil)+'</div><div class="btns">'+'<button class="btn" id="mManual">📘 Manutenção segundo o Manual</button><button class="btn" id="mEsq">📐 Esquema elétrico</button><button class="btn" id="mInv">⚡ Inversores</button>'+(isAdm()?'<button class="btn" id="mUsu">👥 Usuários</button><button class="btn" id="mNomes">✏️ Renomear abas e campos</button>':'')+'<button class="btn" id="mSair">Sair</button></div></div>'+
+  V.innerHTML='<div class="box"><b>'+esc(S.user.nome)+'</b><div class="note">Perfil: '+esc(S.user.perfil)+(podeCadastrar()&&!isAdm()?' · pode cadastrar peças e equipamentos':'')+'</div><div class="btns">'+'<button class="btn" id="mManual">📘 Manutenção segundo o Manual</button><button class="btn" id="mEsq">📐 Esquema elétrico</button><button class="btn" id="mInv">⚡ Inversores</button>'+(isAdm()?'<button class="btn" id="mUsu">👥 Usuários</button><button class="btn" id="mNomes">✏️ Renomear abas e campos</button>':'')+'<button class="btn" id="mSair">Sair</button></div></div>'+
     '<div class="box"><b>Dados no celular</b><div class="note">'+Object.keys(S.d.abas).map(n=>esc(n)+': '+S.d.abas[n].linhas.length).join(' · ')+'</div><div class="note">Imagens guardadas: '+imgs+'</div><div class="note">Lançamentos aguardando envio: '+nf+'</div><div class="btns"><button class="btn" id="mFila">Ver fila</button><button class="btn" id="mImg">Baixar imagens de novo</button></div></div>'+
     (k.cab.length?'<div class="box"><b>🧰 Kits de montagem</b>'+kitsHtml()+'</div>':'')+
     '<div class="note" style="text-align:center;margin:16px 0">PCM · app v'+esc(CONFIG.VERSAO)+'<br><span style="opacity:.75">Criado por MelNex<br>© 2026 Luiz Eduardo Borges dos Santos · Uso licenciado. Proibida a cópia ou distribuição sem autorização.</span></div>';
@@ -2318,7 +2323,7 @@ async function telaUsuarios(lista){
   const pn=p=>({administrador:'Administrador','lançar':'Lançar',consultar:'Consultar'})[p]||p;
   abre('<div class="ph"><b>Usuários ('+lista.length+')</b><button class="lnk" data-x>Fechar</button></div>'+
     '<div class="btns" style="margin-top:0"><button class="btn p" id="uNovo">+ Novo usuário</button></div>'+
-    '<div class="list" style="margin-top:10px">'+lista.map((u,i)=>'<button class="card" data-u="'+i+'"><div class="ci"><div class="cd">'+esc(u.usuario)+(norm(u.usuario)===norm(S.user.nome)?' <span class="cm">(você)</span>':'')+'</div><div class="cm">'+esc(pn(u.perfil))+'</div></div><div class="rt"><span class="tag '+(u.ativo?'':'c')+'">'+(u.ativo?'Ativo':'Desativado')+'</span></div></button>').join('')+'</div>'+
+    '<div class="list" style="margin-top:10px">'+lista.map((u,i)=>'<button class="card" data-u="'+i+'"><div class="ci"><div class="cd">'+esc(u.usuario)+(norm(u.usuario)===norm(S.user.nome)?' <span class="cm">(você)</span>':'')+'</div><div class="cm">'+esc(pn(u.perfil))+(u.perfil==='administrador'||cadNomes().indexOf(norm(u.usuario))>=0&&u.perfil!=='consultar'?' · cadastra peças e equipamentos':'')+'</div></div><div class="rt"><span class="tag '+(u.ativo?'':'c')+'">'+(u.ativo?'Ativo':'Desativado')+'</span></div></button>').join('')+'</div>'+
     '<div class="note">As senhas ficam cifradas na aba "Usuários app". Trocar a senha ou desativar desconecta o usuário dos celulares.</div>');
   $('#uNovo').onclick=()=>formUsuario(null,lista);
   $('#pane').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>formUsuario(lista[+b.dataset.u],lista));
@@ -2330,10 +2335,12 @@ function formUsuario(u,lista){
     (novo?'<label>ID do usuário (usado para entrar)</label><input id="uN" class="f" autocapitalize="off" spellcheck="false" autocomplete="off">':'')+
     '<label>'+(novo?'Senha':'Nova senha (deixe em branco para manter)')+'</label><input id="uS" class="f" type="text" autocomplete="new-password" placeholder="mínimo 4 caracteres">'+
     '<label>Perfil</label><select id="uP" class="f"'+(eu?' disabled':'')+'>'+PERFIS.map(([k,t])=>'<option value="'+k+'"'+(u.perfil===k?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'+
+    '<label class="ckl" id="uCadL" style="display:flex;gap:10px;align-items:center;margin:12px 0 4px;font-weight:600"><input type="checkbox" id="uCad" style="width:22px;height:22px"'+(u.perfil==='administrador'||(!novo&&cadNomes().indexOf(norm(u.usuario))>=0)?' checked':'')+'> Pode cadastrar peças e equipamentos novos</label><div class="note" id="uCadN" style="margin-top:0">O administrador já pode sempre. Quem é só de consulta não cadastra.</div>'+
     '<label>Situação</label><select id="uA" class="f"'+(eu?' disabled':'')+'><option value="1"'+(u.ativo?' selected':'')+'>Ativo</option><option value="0"'+(u.ativo?'':' selected')+'>Desativado</option></select>'+
     (eu?'<div class="note">Você não pode desativar nem rebaixar o seu próprio usuário.</div>':'')+
     '<div class="btns"><button class="btn p" id="uSv">'+(novo?'Cadastrar':'Salvar')+'</button></div>');
   $('#uVolta').onclick=()=>telaUsuarios(lista);
+  const cadUi=()=>{const pf=$('#uP').value;const c=$('#uCad');c.disabled=pf!=='lançar';if(pf==='administrador')c.checked=true;if(pf==='consultar')c.checked=false;};$('#uP').onchange=cadUi;cadUi();
   $('#uSv').onclick=async()=>{
     const d={usuario:novo?$('#uN').value.trim():u.usuario,senha:$('#uS').value.trim(),perfil:$('#uP').value,ativo:$('#uA').value==='1',novo};
     if(!d.usuario){toast('Informe o ID');return;}
@@ -2341,7 +2348,10 @@ function formUsuario(u,lista){
     if(!novo&&d.senha&&d.senha.length<4){toast('A senha precisa ter pelo menos 4 caracteres');return;}
     if(!navigator.onLine){toast('Sem internet');return;}
     $('#uSv').disabled=true;
-    try{const l=await api('salvarUsuario',{dados:d});toast(novo?'Usuário cadastrado':'Usuário atualizado');telaUsuarios(l);}
+    try{const l=await api('salvarUsuario',{dados:d});
+      const quer=d.perfil==='lançar'&&$('#uCad').checked;let L2=cfg('perm:cadastro').split('|').map(x=>x.trim()).filter(Boolean).filter(x=>norm(x)!==norm(d.usuario));if(quer)L2.push(d.usuario);const nv=L2.sort((a,b)=>a.localeCompare(b,'pt')).join('|');
+      if(nv!==cfg('perm:cadastro')){await enfileira({tipo:'config',chave:'perm:cadastro',valor:nv});const a=aba(CFG_AB);const r=a.linhas.find(x=>String(x[0])==='perm:cadastro');if(r)r[1]=nv;else a.linhas.push(['perm:cadastro',nv]);}
+      toast(novo?'Usuário cadastrado':'Usuário atualizado');telaUsuarios(l);}
     catch(e){toast(e.message);$('#uSv').disabled=false;}
   };
 }
