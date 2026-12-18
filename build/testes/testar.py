@@ -271,6 +271,20 @@ async def principal():
         srv = Srv(); ctx, pg, errs = await sessao(b, srv, 1366, 768)
         for t in abas: await pg.click(f'nav.tabs .nb[data-t="{t}"]'); await pg.wait_for_timeout(150)
         reg('Versão de computador (1366×768) abre todas as abas', not errs, '; '.join(errs[:2]))
+        # engrenagem ⚙️: tamanho da letra
+        try:
+            z0 = await pg.evaluate("parseFloat(getComputedStyle(document.documentElement).zoom)")
+            await pg.click('#fonB'); await pg.wait_for_timeout(150)
+            for _ in range(3): await pg.click('#fonP2')
+            v = await pg.text_content('#fonV')
+            z1 = await pg.evaluate("parseFloat(getComputedStyle(document.documentElement).zoom)")
+            await pg.reload(); await pg.wait_for_selector('#vApp:not([hidden])', timeout=15000)
+            z2 = await pg.evaluate("parseFloat(getComputedStyle(document.documentElement).zoom)")
+            await pg.click('#fonB'); await pg.click('#fonR'); await pg.wait_for_timeout(100)
+            z3 = await pg.evaluate("parseFloat(getComputedStyle(document.documentElement).zoom)")
+            reg('⚙️ Tamanho da letra: aumenta, fica salvo e volta ao padrão', v == '130%' and z1 > z0 * 1.25 and abs(z2 - z1) < .01 and abs(z3 - z0) < .01, f'{v} zoom {z0:.2f}→{z1:.2f}→{z2:.2f}→{z3:.2f}')
+        except Exception as e:
+            reg('⚙️ Tamanho da letra', False, str(e).split('Call log')[0][:160])
         await ctx.close()
 
         # ---------------- 6. aviso de versão nova ----------------
@@ -296,4 +310,5 @@ async def principal():
     json.dump([{'teste': n, 'ok': o, 'detalhe': d, 'ms': ms} for n, o, d, ms in RES], open(os.path.join(os.path.dirname(DADOS), 'ultimo_teste.json'), 'w'), ensure_ascii=False, indent=1)
     sys.exit(1 if falhas else 0)
 
-asyncio.run(principal())
+if __name__ == "__main__":
+    asyncio.run(principal())

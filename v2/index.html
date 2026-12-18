@@ -244,12 +244,21 @@ nav.tabs{background:#0d0d0d;border-top:1px solid #2e2e2e}
 header .top>div{flex:1;margin-left:10px;min-width:0}
 #ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* computador: fonte menor para ver mais itens de uma vez */
+html{zoom:var(--zs,1)}
 @media screen and (min-width:1024px) and (hover:hover){
-html{zoom:.86}
+html{zoom:calc(.86*var(--zs,1))}
 #vApp .wrap{max-width:980px}
 .pane{max-width:760px}
 }
+header .top{position:relative}
+#fonP{position:absolute;z-index:60;right:0;top:calc(100% + 8px);background:var(--sf);color:var(--fg);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.25);min-width:230px}
+#fonP b{display:block;font-size:14px;margin-bottom:8px}
+#fonP .fr{display:flex;align-items:center;gap:8px}
+#fonP .fr button{width:46px;height:42px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--fg);cursor:pointer;font-weight:700}
+#fonV{flex:1;text-align:center;font-weight:700;font-size:16px}
+#fonB{margin-left:6px;font-size:17px;padding:4px 10px}
 </style>
+<script>(function(){try{var z=parseFloat(localStorage.getItem('pcm2_fonte'));if(z>=.8&&z<=1.6)document.documentElement.style.setProperty('--zs',z);}catch(e){}})();</script>
 </head>
 <body>
 <div id="vLogin" class="login" hidden>
@@ -270,6 +279,7 @@ html{zoom:.86}
     <img class="hlogo" src="marca/PCM-Logo-Horizontal-FundoEscuro.svg" alt="PCM">
     <div><h1 id="ttl">Peças</h1><div class="st"><span id="dot" class="dot"></span><span id="stx">—</span></div></div>
     <button id="syncB" class="iconbtn">↻ Sincronizar</button>
+    <button id="fonB" class="iconbtn" title="Tamanho da letra" aria-label="Configurações: tamanho da letra">⚙️</button>
   </div>
   <input id="q" class="q" type="search" placeholder="Buscar código, descrição, tag…" autocomplete="off">
   <div id="chips" class="chips"></div>
@@ -497,6 +507,16 @@ function avisoDoDia(){try{const n=nAvisos();if(!n)return;const k='pcm2_aviso_'+h
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('.nb');if(!b)return;if(b.dataset.t!==S.tab&&b.dataset.t==='check'&&!S.ck)S.ckModo='fazer';S.mSel=null;S.eqSel=null;S.tab=b.dataset.t;S.q='';S.chip='';S.lim=40;$('#q').value='';scrollTo(0,0);render();};
 $('#q').oninput=e=>{S.q=norm(e.target.value);S.lim=40;clearTimeout(render.t);render.t=setTimeout(renderLista,150);};
 $('#syncB').onclick=()=>sincroniza(true);
+/* tamanho da letra escolhido pelo usuário (fica salvo neste aparelho) */
+function fonteZ(){const z=parseFloat(localStorage.getItem('pcm2_fonte'));return z>=.8&&z<=1.6?z:1;}
+function fonteSet(z){z=Math.round(Math.min(1.6,Math.max(.8,z))*10)/10;try{localStorage.setItem('pcm2_fonte',String(z));}catch(e){}document.documentElement.style.setProperty('--zs',z);const v=document.getElementById('fonV');if(v)v.textContent=Math.round(z*100)+'%';}
+$('#fonB').onclick=e=>{e.stopPropagation();let p=document.getElementById('fonP');if(p){p.remove();return;}
+  p=document.createElement('div');p.id='fonP';
+  p.innerHTML='<b>⚙️ Tamanho da letra</b><div class="fr"><button id="fonM" aria-label="Diminuir letra" style="font-size:15px">A−</button><span id="fonV"></span><button id="fonP2" aria-label="Aumentar letra" style="font-size:21px">A+</button></div><div class="btns" style="margin-top:10px"><button id="fonR" class="btn" style="width:100%;justify-content:center">Voltar ao padrão</button></div><div class="note">Vale só para este aparelho.</div>';
+  $('#fonB').parentElement.appendChild(p);fonteSet(fonteZ());
+  p.onclick=ev=>ev.stopPropagation();
+  $('#fonM').onclick=()=>fonteSet(fonteZ()-.1);$('#fonP2').onclick=()=>fonteSet(fonteZ()+.1);$('#fonR').onclick=()=>fonteSet(1);};
+document.addEventListener('click',()=>{const p=document.getElementById('fonP');if(p)p.remove();});
 /* o painel só fecha pelo botão Fechar (tocar fora não fecha, para não perder o que foi digitado) */
 function fecha(){$('#sheet').hidden=true;}
 function abre(h){$('#pane').innerHTML=h;aplicaRotulos($('#pane'));$('#sheet').hidden=false;$('#pane').scrollTop=0;const f=$('#pane [data-x]');if(f)f.onclick=fecha;}
