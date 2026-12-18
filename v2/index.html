@@ -597,7 +597,7 @@ function lPecas(V){
 function lSerras(V){
   const a=aba('manuais_pecas');
   const L=a.linhas.filter(r=>(!S.chip||v(a,r,'Aba origem')===S.chip)&&busca(r.join(' ')));
-  V.innerHTML=(S.chip?blocoFotosV(FT_SERRA,S.chip,'Foto da serra · '+nomeFiltro(S.chip,'serras'))+manBtn([S.chip]):'')+'<div class="bar"><span>'+L.length+' peças</span>'+(S.chip?'<button class="lnk" id="vv">Vistas explodidas</button>':'')+'</div><div class="list">'+L.slice(0,S.lim).map(r=>{
+  V.innerHTML=(S.chip?blocoFotosV(FT_SERRA,S.chip,'Foto do equipamento · '+nomeFiltro(S.chip,'serras'))+manBtn([S.chip]):'')+'<div class="bar"><span>'+L.length+' peças</span>'+(S.chip?'<button class="lnk" id="vv">Vistas explodidas</button>':'')+'</div><div class="list">'+L.slice(0,S.lim).map(r=>{
     const est=v(a,r,'Estoque atual');
     return '<button class="card" data-p="'+esc(r[0])+'">'+thumb(v(a,r,'Imagem ID'))+'<div class="ci"><div class="cd">'+esc(v(a,r,'Descrição'))+'</div><div class="cc">'+esc(v(a,r,'Código')&&v(a,r,'Código')!=='—'?v(a,r,'Código'):'sem código')+'</div><div class="cm"><span class="tag">'+esc(nomeFiltro(v(a,r,'Aba origem'),'serras'))+'</span>Item '+esc(v(a,r,'Item'))+' · Qtd '+esc(v(a,r,'Qtd'))+'</div></div>'+(est!==''?'<div class="rt">'+esc(est)+'</div>':'')+'</button>';
   }).join('')+'</div>'+mais(L.length);
@@ -782,20 +782,21 @@ function reduz(file){return new Promise((ok,ko)=>{const fr=new FileReader();fr.o
 
 /* vistas explodidas */
 const VMAP={'Serra Peito SBP':['V01','V02','V03'],'Balancim BMB 2700':['V06','V07','V08','V09'],'Serra Peito SP1':['V10'],'Balancim BPD 140':['V11'],'Estimulador ES-4':['V12','V13'],'Serra Chifre FAM5':['V14'],'Insens. Zana Traumagado':['V15','V16','V17','V18'],'Serra Fita Buster V':['V22','V23','V24','V25','V26','V27','V28','V29','V30']};
+function vistasPac(eq){try{const x=JSON.parse(cfg('vistas:'+eq)||'[]');return Array.isArray(x)?x:[];}catch(e){return [];}}
 function listaVistas(eq){
-  const ids=VMAP[eq]||[];const tit=id=>{const x=(S.d.vistas||[]).find(y=>y.id===id);return x?x.titulo:id;};
+  const vp=vistasPac(eq);const ids=(VMAP[eq]||[]).concat(vp.map(x=>x[0]));const tit=id=>{const p=vp.find(y=>y[0]===id);if(p)return p[1];const x=(S.d.vistas||[]).find(y=>y.id===id);return x?x.titulo:id;};
   abre('<div class="ph"><b>Vistas · '+esc(nomeFiltro(eq,'serras'))+'</b><button class="lnk" data-x>Fechar</button></div><div class="list">'+ids.map(i=>'<button class="btn" data-v="'+i+'" style="text-align:left">'+esc(tit(i))+'</button>').join('')+'</div><div class="note">Desenhos já abertos uma vez ficam disponíveis sem internet.</div>');
   $('#pane').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>vista(b.dataset.v));
 }
 async function vista(id){
-  let b=await get('img','vista_'+id);
+  let b=imgDe(id)||await get('img','vista_'+id);
   if(!b){ if(!navigator.onLine){toast('Abra este desenho uma vez com internet');return;} toast('Baixando desenho…'); try{const x=await api('vista',{id});b=x.b64;await put('img','vista_'+id,b);}catch(e){toast(e.message);return;} }
   $('#zi').src='data:image/jpeg;base64,'+b;$('#zoom').hidden=false;
 }
 $('#zx').onclick=()=>{$('#zoom').hidden=true;};
 
 /* ---- Manutenção ---- */
-function stTarefa(a,r){const s=norm(v(a,r,'Status'));if(s.includes('atras'))return['Atrasada','c'];if(s.includes('vence'))return['Vence','w'];if(s.includes('dia'))return['Em dia',''];return[v(a,r,'Status')||'—','w'];}
+function stTarefa(a,r){const s=norm(v(a,r,'Status'));if(!s&&!v(a,r,'Próxima')){const p=proxDaTarefa(a,r);if(p){const f=difDias(hoje(),p);return f<0?['Atrasada','c']:f<=7?['Vence','w']:['Em dia',''];}}if(s.includes('atras'))return['Atrasada','c'];if(s.includes('vence'))return['Vence','w'];if(s.includes('dia'))return['Em dia',''];return[v(a,r,'Status')||'—','w'];}
 /* ================= EQUIPAMENTOS POR SETOR/TAG (integração planta elétrica) ================= */
 const EQ_AB='Equip. planta',IT_AB='Itens elétricos';
 const FAMI={MI:'Motor (inversor)',MD:'Motor (partida direta)',MS:'Motobomba',FM:'Freio do motor',EN:'Encoder',SI:'Sensor indutivo',SE:'Sensor óptico emissor',SR:'Sensor óptico receptor',SF:'Sensor óptico difuso',SC:'Fim de curso / microswitch',SM:'Sensor magnético de segurança',SS:'Sensor de monitoramento',SP:'Sensor de pressão',SN:'Sensor de nível',BC:'Botoeira de comando',BE:'Botoeira de emergência',BP:'Botoeira de parada',BR:'Botoeira de reset',VS:'Válvula solenoide',VA:'Válvula solenoide',VR:'Válvula solenoide',EI:'Eletroímã',TV:'Trava de segurança',CS:'Corda de segurança',CL:'Coluna sonora / sinaleiro',QC:'Quadro elétrico',QR:'Quadro remoto / cabo',RE:'Antena wireless',AT:'Alimentação'};
@@ -1087,7 +1088,7 @@ function lManut(V){
     tipos.sort((x,y)=>{const i=TIPO_ORD.indexOf(x),j=TIPO_ORD.indexOf(y);return ((i<0?99:i)-(j<0?99:j))||x.localeCompare(y,'pt');});
     h+='<div class="gb">'+tipos.map(t=>{const T=G.filter(r=>(v(a,r,'Tipo','Área')||'Outros')===t).sort((x,y)=>(ordem[stTarefa(a,x)[0]]??2)-(ordem[stTarefa(a,y)[0]]??2));
       return '<div class="grp">'+esc(t)+' · '+T.length+'</div>'+T.map(r=>{const st=stTarefa(a,r);const id=String(r[0]);
-        return '<div class="card" data-t="'+esc(id)+'">'+(sel?'<input type="checkbox" class="sel" data-s="'+esc(id)+'"'+(sel.has(id)?' checked':'')+'>':'')+'<div class="ci"><div class="cd">'+esc(v(a,r,'Tarefa','Atividade','Descrição'))+'</div><div class="cm">'+esc(id)+' · '+esc(v(a,r,'Periodicidade','Frequência'))+(v(a,r,'Grupo')?' · '+esc(v(a,r,'Grupo')):'')+'</div><div class="cm">Última: '+esc(br(v(a,r,'Última'))||'—')+' · Próxima: '+esc(br(v(a,r,'Próxima'))||'—')+'</div></div><div class="rt"><span class="tag '+st[1]+'">'+esc(st[0])+'</span></div></div>';}).join('');}).join('')+'</div>';
+        return '<div class="card" data-t="'+esc(id)+'">'+(sel?'<input type="checkbox" class="sel" data-s="'+esc(id)+'"'+(sel.has(id)?' checked':'')+'>':'')+'<div class="ci"><div class="cd">'+esc(v(a,r,'Tarefa','Atividade','Descrição'))+'</div><div class="cm">'+esc(id)+' · '+esc(v(a,r,'Periodicidade','Frequência'))+(v(a,r,'Grupo')?' · '+esc(v(a,r,'Grupo')):'')+'</div><div class="cm">Última: '+esc(br(v(a,r,'Última'))||'—')+' · Próxima: '+esc(br(v(a,r,'Próxima'))||br(proxDaTarefa(a,r))||'—')+'</div></div><div class="rt"><span class="tag '+st[1]+'">'+esc(st[0])+'</span></div></div>';}).join('');}).join('')+'</div>';
   });
   V.innerHTML='<div class="btns" style="margin-top:8px"><button class="btn" id="mVolta">← Voltar para Mais</button></div>'+h;
   $('#mVolta').onclick=()=>{S.mSel=null;S.tab='mais';S.q='';S.chip='';$('#q').value='';render();};
@@ -2291,13 +2292,44 @@ async function esqLista(q){
 async function lMais(V){
   const k=aba('Kits');const nf=S.fila;
   const imgs=Object.keys(S.img).length;
-  V.innerHTML='<div class="box"><b>'+esc(S.user.nome)+'</b><div class="note">Perfil: '+esc(S.user.perfil)+(podeCadastrar()&&!isAdm()?' · pode cadastrar peças e equipamentos':'')+'</div><div class="btns">'+'<button class="btn" id="mManual">📘 Manutenção segundo o Manual</button><button class="btn" id="mEsq">📐 Esquema elétrico</button><button class="btn" id="mInv">⚡ Inversores</button>'+(isAdm()?'<button class="btn" id="mUsu">👥 Usuários</button><button class="btn" id="mNomes">✏️ Renomear abas e campos</button>':'')+'<button class="btn" id="mSair">Sair</button></div></div>'+
+  V.innerHTML='<div class="box"><b>'+esc(S.user.nome)+'</b><div class="note">Perfil: '+esc(S.user.perfil)+(podeCadastrar()&&!isAdm()?' · pode cadastrar peças e equipamentos':'')+'</div><div class="btns">'+'<button class="btn" id="mManual">📘 Manutenção segundo o Manual</button><button class="btn" id="mEsq">📐 Esquema elétrico</button><button class="btn" id="mInv">⚡ Inversores</button>'+(isAdm()?'<button class="btn" id="mUsu">👥 Usuários</button><button class="btn" id="mNomes">✏️ Renomear abas e campos</button><button class="btn" id="mPac">📦 Importar equipamento novo</button><input type="file" id="mPacF" accept=".json,application/json" hidden>':'')+'<button class="btn" id="mSair">Sair</button></div></div>'+
     '<div class="box"><b>Dados no celular</b><div class="note">'+Object.keys(S.d.abas).map(n=>esc(n)+': '+S.d.abas[n].linhas.length).join(' · ')+'</div><div class="note">Imagens guardadas: '+imgs+'</div><div class="note">Lançamentos aguardando envio: '+nf+'</div><div class="btns"><button class="btn" id="mFila">Ver fila</button><button class="btn" id="mImg">Baixar imagens de novo</button></div></div>'+
     (k.cab.length?'<div class="box"><b>🧰 Kits de montagem</b>'+kitsHtml()+'</div>':'')+
     '<div class="note" style="text-align:center;margin:16px 0">PCM · app v'+esc(CONFIG.VERSAO)+'<br><span style="opacity:.75">Criado por MelNex<br>© 2026 Luiz Eduardo Borges dos Santos · Uso licenciado. Proibida a cópia ou distribuição sem autorização.</span></div>';
-  ligaKits(V);$('#mSair').onclick=sair;$('#mManual').onclick=abreManual;$('#mEsq').onclick=()=>abreEsquema({});$('#mInv').onclick=()=>abreInversores();if(isAdm()){$('#mNomes').onclick=()=>formNomes();$('#mUsu').onclick=()=>telaUsuarios();}$('#mImg').onclick=()=>{baixaImagens(true);toast('Baixando imagens…');};
+  ligaKits(V);$('#mSair').onclick=sair;$('#mManual').onclick=abreManual;$('#mEsq').onclick=()=>abreEsquema({});$('#mInv').onclick=()=>abreInversores();if(isAdm()){$('#mNomes').onclick=()=>formNomes();$('#mPac').onclick=()=>$('#mPacF').click();$('#mPacF').onchange=ev=>{const f=ev.target.files[0];ev.target.value='';if(f)lePacote(f);};$('#mUsu').onclick=()=>telaUsuarios();}$('#mImg').onclick=()=>{baixaImagens(true);toast('Baixando imagens…');};
   $('#mFila').onclick=async()=>{const f=(await all('fila')).map(x=>x[1]).sort((a,b)=>a.ts-b.ts);abre('<div class="ph"><b>Fila de envio</b><button class="lnk" data-x>Fechar</button></div>'+(f.length?f.map(o=>'<div class="card" style="cursor:default"><div class="ci"><div class="cd">'+esc(o.tipo)+' · '+esc(o.aba||'imagem')+' '+esc(o.id||'')+'</div><div class="cm">'+new Date(o.ts).toLocaleString('pt-BR')+(o.erro?' · <span class="tag c">'+esc(o.erro)+'</span>':'')+'</div></div><button class="lnk" data-del="'+o.uid+'">Descartar</button></div>').join(''):'<div class="empty">Nada pendente.</div>'));
     $('#pane').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirmar('Descartar este lançamento? Ele não será enviado.'))return;await del('fila',b.dataset.del);S.fila=await count('fila');status();b.closest('.card').remove();});};
+}
+
+/* ================= IMPORTAR EQUIPAMENTO NOVO (pacote .json gerado a partir do manual) =================
+ * O pacote traz: o equipamento, as peças do manual (com imagens), as tarefas de manutenção,
+ * os nomes de exibição e as vistas explodidas. Tudo entra pela fila normal de envio (funciona off-line).
+ * Só o administrador vê o botão. Um pacote não pode ser importado duas vezes. */
+async function lePacote(f){
+  let P;try{P=JSON.parse(await f.text());}catch(e){toast('Arquivo inválido');return;}
+  if(!P||P.pacote!=='PCM-equipamento'||!P.nome||!P.equip){toast('Este arquivo não é um pacote de equipamento do PCM');return;}
+  const nome=P.nome,mp=aba('manuais_pecas'),eq=aba(EQ_AB);
+  const ja=mp.linhas.some(r=>v(mp,r,'Aba origem')===nome)||eq.linhas.some(r=>v(eq,r,'Manual (aba origem)')===nome);
+  const pc=P.pecas||[],tf=P.tarefas||[],im=Object.keys(P.imagens||{});
+  abre('<div class="ph"><b>Importar equipamento</b><button class="lnk" data-x>Fechar</button></div>'+
+    '<div class="box"><b>'+esc(P.titulo||nome)+'</b><div class="note">'+esc(P.resumo||'')+'</div>'+
+    '<div class="note">• '+pc.length+' peças do manual<br>• '+im.length+' imagens (peças e vistas explodidas)<br>• '+tf.length+' tarefas de manutenção'+(P.inicio?' a partir de '+esc(P.inicio):'')+'<br>• equipamento na lista com o nome "'+esc(nome)+'"</div>'+
+    (P.avisos&&P.avisos.length?'<div class="note"><b>A confirmar no equipamento:</b><br>'+P.avisos.map(x=>'• '+esc(x)).join('<br>')+'</div>':'')+'</div>'+
+    (ja?'<div class="note" style="color:#b3261e"><b>Este equipamento já foi importado.</b> Para importar de novo, apague antes as peças e o equipamento.</div>':
+    '<div class="btns"><button class="btn p" id="pcOk">Importar</button></div><div class="note">Os dados vão para a fila de envio e sobem para a planilha quando houver internet.</div>'));
+  const ok=$('#pcOk');if(ok)ok.onclick=async()=>{ok.disabled=true;ok.textContent='Importando…';try{await importaPacote(P);}catch(e){toast('Erro: '+e.message);ok.disabled=false;ok.textContent='Importar';}};
+}
+async function importaPacote(P){
+  const nome=P.nome;let n=0;
+  for(const k of Object.keys(P.imagens||{})){await enfileira({tipo:'imagem',id:k,b64:P.imagens[k],imgKey:k});if(S.d.imgApp&&S.d.imgApp.indexOf(k)<0)S.d.imgApp.push(k);n++;}
+  const eqc=Object.assign({},P.equip);eqc.ID=proxIdPref(EQ_AB,'EM');
+  await enfileira({tipo:'incluir',aba:EQ_AB,campos:eqc});
+  const mp=aba('manuais_pecas');let m=0;mp.linhas.forEach(r=>{const x=String(r[0]).match(/^M(\d+)$/);if(x)m=Math.max(m,+x[1]);});
+  for(const c of P.pecas||[]){m++;await enfileira({tipo:'incluir',aba:'manuais_pecas',campos:Object.assign({ID:'M'+String(m).padStart(4,'0'),'Aba origem':nome},c)});}
+  const a=aba(MN);let k=0;
+  for(const c of P.tarefas||[]){const campos=Object.assign({},c);campos[a.cab[0]||'ID']=proxIdMN();await enfileira({tipo:'incluir',aba:MN,prefixo:'MP',campos});k++;}
+  for(const [ch,va] of P.config||[]) await enfileira({tipo:'config',chave:ch,valor:va});
+  toast(nome+': '+(P.pecas||[]).length+' peças, '+k+' tarefas e '+n+' imagens importadas');fecha();render();
 }
 
 /* ================= INVERSORES (aba Inversores — levantados do esquema elétrico) ================= */
@@ -2461,7 +2493,7 @@ async function ligaManuais(raiz){
   await manLista();
   sl.forEach(x=>{let ch=[];try{ch=JSON.parse(x.dataset.mk||'[]');}catch(e){}const m=manAcha(ch);if(!m)return;
     const pg=x.dataset.pg;x.innerHTML='<button class="btn" style="width:100%;justify-content:flex-start;margin:8px 0;gap:10px;text-align:left"><span style="font-size:22px">📘</span><span style="flex:1"><b>'+esc(x.dataset.rot||'Manual do equipamento')+(pg?' · pág. '+esc(pg):'')+'</b><br><small style="color:var(--mu)">'+esc(m.nome)+' · '+(m.tam/1048576).toFixed(1).replace('.',',')+' MB</small></span><span>›</span></button>';
-    x.querySelector('button').onclick=()=>abreManual(m,+pg||1);});
+    x.querySelector('button').onclick=()=>abrePdfManual(m,+pg||1);});
 }
 new MutationObserver(()=>{if(document.querySelector('.manslot:not([data-ok])'))ligaManuais().catch(()=>{});}).observe(document.documentElement,{childList:true,subtree:true});
 let _pdfjs=null;
@@ -2475,7 +2507,7 @@ async function manBytes(m,prog){
   const out=new Uint8Array(desde);let o=0;partes.forEach(u=>{out.set(u,o);o+=u.length;});
   try{const ks=(await all('kv')).map(x=>x[0]).filter(x=>typeof x==='string'&&x.indexOf('man:'+m.id+':')===0&&x!==k);for(const x of ks)await del('kv',x);await put('kv',k,out);}catch(e){}
   return out;}
-async function abreManual(m,pg){
+async function abrePdfManual(m,pg){
   const d=document.createElement('div');d.className='sheet';d.style.zIndex='45';
   d.innerHTML='<div class="pane" style="max-width:none;width:100%;height:100%;max-height:100%;border-radius:0;display:flex;flex-direction:column;padding:0">'+
     '<div class="ph" style="padding:10px 12px;margin:0;border-bottom:1px solid var(--ln)"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📘 '+esc(m.nome)+'</b><button class="lnk" id="mnX">Fechar</button></div>'+
