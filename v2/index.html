@@ -256,6 +256,8 @@ header .top{position:relative}
 #fonP .fr{display:flex;align-items:center;gap:8px}
 #fonP .fr button{width:46px;height:42px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--fg);cursor:pointer;font-weight:700}
 #fonV{flex:1;text-align:center;font-weight:700;font-size:16px}
+#lemB{margin-left:6px}#lemB .bdg{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#d92d20;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;box-shadow:0 0 0 2px #111}
+@media (max-width:440px){#syncB .stl{display:none}#syncB{padding:6px 10px}}
 #fonB{margin-left:6px;font-size:17px;padding:4px 10px}
 </style>
 <script>(function(){try{var z=parseFloat(localStorage.getItem('pcm2_fonte'));if(z>=.8&&z<=1.6)document.documentElement.style.setProperty('--zs',z);}catch(e){}})();</script>
@@ -278,7 +280,8 @@ header .top{position:relative}
   <div class="top">
     <img class="hlogo" src="marca/PCM-Logo-Horizontal-FundoEscuro.svg" alt="PCM">
     <div><h1 id="ttl">Peças</h1><div class="st"><span id="dot" class="dot"></span><span id="stx">—</span></div></div>
-    <button id="syncB" class="iconbtn">↻ Sincronizar</button>
+    <button id="syncB" class="iconbtn" title="Sincronizar" aria-label="Sincronizar">↻<span class="stl"> Sincronizar</span></button>
+    <button id="lemB" class="iconbtn" style="position:relative;font-size:17px;padding:4px 10px" title="Lembretes" aria-label="Lembretes da equipe">🔔</button>
     <button id="fonB" class="iconbtn" title="Tamanho da letra" aria-label="Configurações: tamanho da letra">⚙️</button>
   </div>
   <input id="q" class="q" type="search" placeholder="Buscar código, descrição, tag…" autocomplete="off">
@@ -390,6 +393,7 @@ function aplicaLocal(op){
   if(op.aba===LED_AB&&S.d.abas[LED_AB]&&S.d.abas[LED_AB].cab.length&&S.d.abas[LED_AB].cab.indexOf('Modelo instalado')<0){S.d.abas[LED_AB].cab.push('Modelo instalado');S.d.abas[LED_AB].linhas.forEach(x=>x.push(''));}
   if(op.aba===PT_AB&&S.d.abas[PT_AB]&&S.d.abas[PT_AB].cab.length&&S.d.abas[PT_AB].cab.indexOf('Modelo')<0){S.d.abas[PT_AB].cab.push('Modelo');S.d.abas[PT_AB].linhas.forEach(x=>x.push(''));}
   if(op.aba===PT_AB&&!(S.d.abas[PT_AB]&&S.d.abas[PT_AB].cab.length))S.d.abas[PT_AB]={cab:PT_CAB.slice(),linhas:[]};
+  if(op.aba===CFG_AB&&!(S.d.abas[CFG_AB]&&S.d.abas[CFG_AB].cab.length))S.d.abas[CFG_AB]={cab:['Chave','Valor','Alterado por / em'],linhas:[]};
   if(op.aba===FT_AB&&!(S.d.abas[FT_AB]&&S.d.abas[FT_AB].cab.length))S.d.abas[FT_AB]={cab:['ID','Aba','Registro','Legenda','Data','Por'],linhas:[]};
   const a=aba(op.aba); if(!a.cab.length) return;
   if(op.tipo==='excluir'){const i=op.id!=null&&op.id!==''?a.linhas.findIndex(x=>String(x[0])===String(op.id)):(op.idx!=null?op.idx:-1);if(i>=0&&i<a.linhas.length)a.linhas.splice(i,1);return;}
@@ -507,6 +511,7 @@ function avisoDoDia(){try{const n=nAvisos();if(!n)return;const k='pcm2_aviso_'+h
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('.nb');if(!b)return;if(b.dataset.t!==S.tab&&b.dataset.t==='check'&&!S.ck)S.ckModo='fazer';S.mSel=null;S.eqSel=null;S.tab=b.dataset.t;S.q='';S.chip='';S.lim=40;$('#q').value='';scrollTo(0,0);render();};
 $('#q').oninput=e=>{S.q=norm(e.target.value);S.lim=40;clearTimeout(render.t);render.t=setTimeout(renderLista,150);};
 $('#syncB').onclick=()=>sincroniza(true);
+$('#lemB').onclick=()=>abreLembretes();
 /* tamanho da letra escolhido pelo usuário (fica salvo neste aparelho) */
 function fonteZ(){const z=parseFloat(localStorage.getItem('pcm2_fonte'));return z>=.8&&z<=1.6?z:1;}
 function fonteSet(z){z=Math.round(Math.min(1.6,Math.max(.8,z))*10)/10;try{localStorage.setItem('pcm2_fonte',String(z));}catch(e){}document.documentElement.style.setProperty('--zs',z);const v=document.getElementById('fonV');if(v)v.textContent=Math.round(z*100)+'%';}
@@ -1057,7 +1062,37 @@ function isoDe(x){x=String(x||'').trim();if(!x)return '';let m=x.match(/^(\d{4})
 function proxDaTarefa(a,r){const u=isoDe(v(a,r,'Última execução','Última')),d=num(v(a,r,'Dias'));if(u&&d>0)return addDias(u,d);return isoDe(v(a,r,'Próxima'));}
 function proximas(){const a=aba(MN),h=hoje();return a.linhas.map(r=>{const p=proxDaTarefa(a,r);return p?{r,id:String(r[0]),prox:p,falta:difDias(h,p)}:null;}).filter(Boolean).sort((x,y)=>x.prox.localeCompare(y.prox));}
 function nAvisos(){return proximas().filter(x=>x.falta<=AVISO_DIAS).length;}
-function atualizaBadge(){{const b=document.querySelector('.nb[data-t=led]');if(b){let e=b.querySelector('.bdg');const n=S.d&&S.d.abas?ledPendentes().length:0;if(!n){if(e)e.remove();}else{if(!e){e=document.createElement('span');e.className='bdg';b.appendChild(e);}e.textContent=n>99?'99+':n;}}}
+
+/* ---------- LEMBRETES da equipe (🔔 no topo) ----------
+   Guardados na aba "Config app" (já sincronizada): Chave = lembrete:<id>, Valor = JSON.
+   Qualquer usuário que lança pode criar e marcar como feito; apagar é do administrador. */
+const LEM_P='lembrete:';
+function lembretes(){if(!S.d||!S.d.abas)return [];const a=aba(CFG_AB);return a.linhas.filter(r=>String(r[0]).indexOf(LEM_P)===0).map(r=>{let o={};try{o=JSON.parse(r[1]||'{}')||{};}catch(e){o={t:String(r[1]||'')};}o.id=String(r[0]);return o;}).filter(o=>o.s!=='apagado');}
+function lemAbertos(){return lembretes().filter(o=>o.s!=='feito');}
+function lemBadge(){const b=$('#lemB');if(!b)return;const n=lemAbertos().length;let e=b.querySelector('.bdg');if(!n){if(e)e.remove();b.title='Lembretes';}else{if(!e){e=document.createElement('span');e.className='bdg';b.appendChild(e);}e.textContent=n>99?'99+':n;b.title=n+' lembrete'+(n>1?'s':'')+' em aberto';}}
+function lemSalva(o,novo){const val=JSON.stringify({t:o.t,e:o.e||'',s:o.s||'aberto',cp:o.cp,cd:o.cd,fp:o.fp||'',fd:o.fd||''});const quem=S.user.nome+' · '+new Date().toLocaleString('pt-BR');
+  return enfileira(novo?{tipo:'incluir',aba:CFG_AB,campos:{'Chave':o.id,'Valor':val,'Alterado por / em':quem}}:{tipo:'atualizar',aba:CFG_AB,id:o.id,campos:{'Valor':val,'Alterado por / em':quem}});}
+function abreLembretes(){
+  const L=lembretes(),A=L.filter(o=>o.s!=='feito').sort((x,y)=>String(y.cd).localeCompare(String(x.cd))),F=L.filter(o=>o.s==='feito').sort((x,y)=>String(y.fd).localeCompare(String(x.fd)));
+  const eqs=(()=>{try{return equipLista().map(e=>e.nome||e.n||e).filter(x=>typeof x==='string');}catch(e){return [];}})();
+  const item=(o,feito)=>'<div class="card" style="cursor:default;align-items:flex-start"><div class="ci"><div class="cd" style="white-space:pre-wrap">'+(feito?'✅ ':'🔔 ')+esc(o.t)+'</div>'+(o.e?'<div class="cc">'+esc(o.e)+'</div>':'')+'<div class="cm">Anotado por '+esc(o.cp||'—')+' em '+esc(o.cd?new Date(o.cd).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—')+(feito?' · feito por '+esc(o.fp||'—')+' em '+esc(o.fd?new Date(o.fd).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—'):'')+'</div></div>'+
+    '<div class="btns" style="flex-direction:column;margin:0;gap:6px">'+(podeLancar()?(feito?'<button class="btn" data-re="'+esc(o.id)+'">Reabrir</button>':'<button class="btn p" data-ok="'+esc(o.id)+'">✓ Feito</button>'):'')+(isAdm()?'<button class="btn" data-del="'+esc(o.id)+'">Apagar</button>':'')+'</div></div>';
+  abre('<div class="ph"><b>🔔 Lembretes ('+A.length+' em aberto)</b><button class="lnk" data-x>Fechar</button></div>'+
+    '<div class="note">Anotações para a equipe não esquecer de fazer ou revisar algo. O número no sino 🔔 mostra quantos estão em aberto.</div>'+
+    (podeLancar()?'<div class="box" style="margin:10px 0"><b>Novo lembrete</b><textarea id="lmT" class="f" rows="2" maxlength="300" placeholder="Ex.: Dosador da sangria precisa revisar"></textarea><label>Equipamento (opcional)</label><input id="lmE" class="f" list="dl_lmE" placeholder="Toque para escolher ou escreva"><datalist id="dl_lmE">'+eqs.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist><div class="btns"><button class="btn p" id="lmAdd">+ Adicionar lembrete</button></div></div>':'')+
+    '<div class="list" id="lmL">'+(A.length?A.map(o=>item(o,false)).join(''):'<div class="empty">Nenhum lembrete em aberto. 👍</div>')+'</div>'+
+    (F.length?'<details style="margin-top:12px"><summary><b>Feitos ('+F.length+')</b></summary><div class="list" id="lmF" style="margin-top:6px">'+F.slice(0,30).map(o=>item(o,true)).join('')+'</div></details>':''));
+  const ach=id=>lembretes().find(o=>o.id===id);
+  const fim=m=>()=>{toast(m);lemBadge();abreLembretes();};
+  $('#pane').onclick=e=>{const b=e.target.closest('[data-ok],[data-re],[data-del]');if(!b)return;
+    if(b.dataset.ok){const o=ach(b.dataset.ok);if(!o)return;o.s='feito';o.fp=S.user.nome;o.fd=new Date().toISOString();lemSalva(o).then(fim('Lembrete marcado como feito'));}
+    else if(b.dataset.re){const o=ach(b.dataset.re);if(!o)return;o.s='aberto';o.fp='';o.fd='';lemSalva(o).then(fim('Lembrete reaberto'));}
+    else if(b.dataset.del){const o=ach(b.dataset.del);if(!o||!confirmar('Apagar o lembrete "'+o.t+'"?'))return;o.s='apagado';lemSalva(o).then(fim('Lembrete apagado'));}};
+  const ad=$('#lmAdd');if(ad)ad.onclick=()=>{const t=$('#lmT').value.trim();if(!t){toast('Escreva o lembrete');$('#lmT').focus();return;}
+    const o={id:LEM_P+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,e:$('#lmE').value.trim(),s:'aberto',cp:S.user.nome,cd:new Date().toISOString()};
+    lemSalva(o,true).then(fim('Lembrete adicionado'));};
+}
+function atualizaBadge(){lemBadge();{const b=document.querySelector('.nb[data-t=led]');if(b){let e=b.querySelector('.bdg');const n=S.d&&S.d.abas?ledPendentes().length:0;if(!n){if(e)e.remove();}else{if(!e){e=document.createElement('span');e.className='bdg';b.appendChild(e);}e.textContent=n>99?'99+':n;}}}
   const b=document.querySelector('.nb[data-t=manut]');if(!b)return;let e=b.querySelector('.bdg');const n=S.d&&S.d.abas?nAvisos():0;if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='bdg';b.appendChild(e);}e.textContent=n>99?'99+':n;b.setAttribute('aria-label','Manutenção – '+n+' manutenção(ões) próxima(s)');}
 function rotMAba(k,t){if(k!=='prox')return esc(t);const n=nAvisos();return esc(t)+(n?' <span class="tag c">'+n+'</span>':'');}
 function avisoProx(){const n=nAvisos();if(!n)return '';const L=proximas().filter(x=>x.falta<=AVISO_DIAS);const at=L.filter(x=>x.falta<0).length;

@@ -171,6 +171,21 @@ async def principal():
         # ficha da peça
         await pg.locator('.list [data-p]').first.click(); await pg.wait_for_timeout(400)
         reg('Abrir ficha de uma peça', await pg.is_visible('#pane'))
+        # 🔔 lembretes da equipe
+        try:
+            await fecha_paineis(pg)
+            await pg.click('#lemB'); await pg.wait_for_timeout(200)
+            for t in ['Dosador Sangria precisa revisar', 'Trocar lâmpada do box']:
+                await pg.fill('#lmT', t); await pg.click('#lmAdd'); await pg.wait_for_timeout(400)
+            n2 = await pg.text_content('#lemB .bdg')
+            await pg.locator('[data-ok]').first.click(); await pg.wait_for_timeout(400)
+            n1 = await pg.text_content('#lemB .bdg')
+            await pg.wait_for_timeout(2500)
+            ops = [o for o in srv.ops if o.get('aba') == 'Config app']
+            reg('🔔 Lembretes: adiciona, número no sino, marca como feito e envia', n2 == '2' and n1 == '1' and len(ops) >= 3, f'sino {n2}→{n1} · {len(ops)} envios')
+            await fecha_paineis(pg)
+        except Exception as e:
+            reg('🔔 Lembretes', False, str(e).split('Call log')[0][:160])
         # mesmo modelo em vários equipamentos: 1 cartão, com reserva somada e lista de onde está instalado
         try:
             await fecha_paineis(pg)
