@@ -171,6 +171,17 @@ async def principal():
         # ficha da peça
         await pg.locator('.list [data-p]').first.click(); await pg.wait_for_timeout(400)
         reg('Abrir ficha de uma peça', await pg.is_visible('#pane'))
+        # mesmo modelo em vários equipamentos: 1 cartão, com reserva somada e lista de onde está instalado
+        try:
+            await fecha_paineis(pg)
+            await pg.fill('#q', 'PN7834'); await pg.wait_for_timeout(500)
+            ng = await pg.locator('#view .card[data-g]').count(); nt = await pg.locator('#view .card').count()
+            await pg.locator('#view .card[data-g]').first.click(); await pg.wait_for_timeout(300)
+            ni = await pg.locator('#gL .card').count(); txt = await pg.text_content('#pane')
+            reg('Mesmo modelo em vários equipamentos aparece 1 vez (reserva somada + onde está instalado)', ng == 1 and nt == 1 and ni >= 2 and 'Reserva' in txt, f'cartões={nt} grupo={ng} linhas={ni}')
+            await fecha_paineis(pg); await pg.fill('#q', ''); await pg.wait_for_timeout(300)
+        except Exception as e:
+            reg('Mesmo modelo agrupado', False, str(e).split('Call log')[0][:160])
         await fecha_paineis(pg)
         # equipamentos
         await pg.click('nav.tabs .nb[data-t="equip"]'); await pg.wait_for_timeout(300)

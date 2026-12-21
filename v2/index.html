@@ -580,18 +580,71 @@ function renderLista(){atualizaBadge();
 
 /* ---- Peças (aba Peças) ---- */
 function estPeca(a,r){const e=num(v(a,r,'Estoque atual','Estoque')),m=num(v(a,r,'Estoque mín','Estoque min'));return {e,m,falta:m>0&&e<m};}
+/* Mesmo modelo usado em vários equipamentos: a planilha guarda uma linha por equipamento;
+   na aba Peças o app mostra 1 cartão por modelo (mesmo Código, ou ligado por "(= código)" na Relação),
+   somando a reserva e listando onde está instalado. */
+function codN(s){s=String(s||'').toLowerCase().replace(/\s+/g,'');return /\d/.test(s)&&s.length>=4?s:'';}
+function gruposPecas(a){
+  const cR=col(a.cab,'Relação','Relacao');const reais={};
+  a.linhas.forEach(r=>{const k=codN(v(a,r,'Código'));if(k)reais[k]=1;});
+  const G=new Map(),ordem=[];
+  a.linhas.forEach(r=>{let k=codN(v(a,r,'Código'));
+    if(cR>=0){const m=String(r[cR]||'').match(/\(=\s*([^)]*)\)/);if(m){const t=(m[1].match(/[A-Za-z0-9.\-]*\d[A-Za-z0-9.\-]*/g)||[]).map(codN).find(x=>x&&reais[x]);if(t)k=t;}}
+    if(!k)k='#'+r[0];
+    if(!G.has(k)){G.set(k,[]);ordem.push(k);}G.get(k).push(r);});
+  return ordem.map(k=>G.get(k));
+}
+function resumoGrupo(a,R){
+  const comCod=R.find(r=>codN(v(a,r,'Código')))||R[0];
+  const princ=R.find(r=>v(a,r,'Estoque atual')!=='')||comCod;
+  const res=R.reduce((s,r)=>s+num(v(a,r,'Estoque atual')),0);
+  const mn=Math.max(0,...R.map(r=>num(v(a,r,'Estoque mín','Estoque min'))));
+  const temEsq=R.some(r=>/esquema/i.test(v(a,r,'Origem')));
+  const dup=r=>temEsq&&/^\s*esquema:/i.test(v(a,r,'Relação','Relacao'));/* linha do manual que aponta p/ o esquema: já contada lá */
+  const inst=R.reduce((s,r)=>s+(dup(r)?0:num(v(a,r,'Qtd instalada','Qtd'))),0);
+  const eqs=[...new Set(R.map(r=>nomeEqTag(v(a,r,'Equipamento'))).filter(Boolean))];
+  const img=R.map(r=>String(r[0])).find(id=>S.d.imgApp&&S.d.imgApp.indexOf(id)>=0||S.img[id])||'';
+  return {dup,comCod,princ,res,mn,inst,eqs,img,falta:mn>0&&res<mn,un:v(a,comCod,'Un')||'un'};
+}
+function detGrupo(ids){
+  const a=aba('Peças');const R=ids.map(id=>a.linhas.find(x=>String(x[0])===String(id))).filter(Boolean);if(!R.length)return;
+  if(R.length===1)return detPeca('Peças',R[0][0]);
+  const g=resumoGrupo(a,R),r0=g.comCod,pid=String(g.princ[0]);const b=g.img&&imgDe(g.img);
+  const fr=ehFrac(unDe(a,r0),v(a,r0,'Tipo')),un_=fr?' '+(unDe(a,r0)||'L'):'';
+  abre('<div class="ph"><b>'+esc(v(a,r0,'Descrição'))+'</b><button class="lnk" data-x>Fechar</button></div>'+
+    (b?'<img class="big" src="data:image/jpeg;base64,'+b+'" alt="Imagem da peça">':'')+
+    '<div class="cc" style="font-size:15px">'+esc(v(a,r0,'Código'))+'</div>'+
+    '<div class="box" style="margin:10px 0"><b>Resumo do modelo</b><div class="kv" style="margin:6px 0 0">'+
+      '<b>Reserva</b><span><b id="gRes">'+esc(fmtQ(g.res))+'</b> '+esc(g.un)+(g.mn?' · mínimo '+esc(fmtQ(g.mn)):'')+(g.falta?' <span class="tag c">comprar</span>':'')+'</span>'+
+      '<b>Instaladas</b><span>'+esc(fmtQ(g.inst))+' '+esc(g.un)+' em '+g.eqs.length+' equipamento'+(g.eqs.length>1?'s':'')+'</span>'+
+      (v(a,r0,'Fabricante')?'<b>Fabricante</b><span>'+esc(v(a,r0,'Fabricante'))+'</span>':'')+
+    '</div><div class="note">'+esc(fmtQ(g.res))+' em reserva para '+esc(fmtQ(g.inst))+' instaladas em '+g.eqs.length+' equipamento'+(g.eqs.length>1?'s':'')+'.</div></div>'+
+    (podeLancar()?'<div class="box" style="margin:8px 0"><b>Movimentar reserva</b><div class="note">Entrada e baixa valem para o modelo (a reserva é uma só).</div><div class="stepper"><button id="gm">−</button><input id="gq" class="f" inputmode="'+(fr?'decimal':'numeric')+'" value="1"><button id="gp">+</button></div><div class="btns"><button class="btn" id="gBx">− Baixa</button><button class="btn p" id="gEn">+ Entrada</button></div></div>':'')+
+    '<b>Onde está instalada</b><div class="list" id="gL" style="margin-top:6px">'+R.map(r=>'<button class="card" data-p="'+esc(r[0])+'"><div class="ci"><div class="cd">'+esc(nomeEqTag(v(a,r,'Equipamento'))||'—')+'</div><div class="cm">'+esc(r[0])+(v(a,r,'Conjunto / Categoria','Conjunto')?' · '+esc(v(a,r,'Conjunto / Categoria','Conjunto')):'')+(v(a,r,'Tags no esquema')?' · '+esc(String(v(a,r,'Tags no esquema')).slice(0,60)):'')+(g.dup(r)?'<div class="cm">mesmas peças da linha do esquema elétrico (não somadas de novo)</div>':'')+'</div></div><div class="rt">'+esc(fmtQ(num(v(a,r,'Qtd instalada','Qtd'))))+' <span class="cm">instal.</span></div></button>').join('')+'</div>'+
+    '<div class="note">Toque num equipamento para ver a ficha completa daquela linha.</div>');
+  $('#gL').onclick=e=>{const c=e.target.closest('[data-p]');if(c)detPeca('Peças',c.dataset.p);};
+  if(podeLancar()){const ps=fr?0.5:1;
+    const q=()=>{const x=num($('#gq').value);return fr?Math.max(0.001,Math.round((x||1)*1000)/1000):Math.max(1,Math.round(x)||1);};
+    $('#gm').onclick=()=>$('#gq').value=fmtQ(Math.max(ps,q()-ps));$('#gp').onclick=()=>$('#gq').value=fmtQ(q()+ps);
+    const mov=s=>{const n=q()*s;if(s<0&&g.res+n<0&&!confirmar('A reserva registrada é '+fmtQ(g.res)+un_+'. Dar baixa de '+fmtQ(-n)+un_+' vai deixar negativo. Continuar?'))return;
+      enfileira({tipo:'somar',aba:'Peças',id:pid,campos:{'Estoque atual':n}}).then(()=>{toast((s<0?'Baixa':'Entrada')+' de '+fmtQ(Math.abs(n))+un_+' registrada');detGrupo(ids);renderLista();});};
+    $('#gBx').onclick=()=>mov(-1);$('#gEn').onclick=()=>mov(1);}
+}
 function lPecas(V){
   const a=aba('Peças');
-  const L=a.linhas.filter(r=>{
-    if(S.chip==='A comprar'){if(!estPeca(a,r).falta)return false;}
-    else if(S.chip&&v(a,r,'Tipo')!==S.chip)return false;
-    return busca(r.join(' ')+' '+nomeEqTag(v(a,r,'Equipamento')));
+  const GR=gruposPecas(a).filter(R=>{
+    if(S.chip==='A comprar'){if(!resumoGrupo(a,R).falta)return false;}
+    else if(S.chip&&!R.some(r=>v(a,r,'Tipo')===S.chip))return false;
+    return R.some(r=>busca(r.join(' ')+' '+nomeEqTag(v(a,r,'Equipamento'))));
   });
-  V.innerHTML='<div class="bar"><span>'+L.length+' peças</span></div><div class="list">'+L.slice(0,S.lim).map(r=>{
+  V.innerHTML='<div class="bar"><span>'+GR.length+' peças</span></div><div class="list">'+GR.slice(0,S.lim).map(R=>{
+    if(R.length>1){const g=resumoGrupo(a,R),r=g.comCod;
+      return '<button class="card" data-g="'+esc(R.map(x=>x[0]).join('|'))+'">'+thumb(g.img)+'<div class="ci"><div class="cd">'+esc(v(a,r,'Descrição'))+'</div><div class="cc">'+esc(v(a,r,'Código'))+'</div><div class="cm">'+esc(fmtQ(g.inst))+' instaladas em '+g.eqs.length+' equip. · '+esc(g.eqs.slice(0,2).join(', '))+(g.eqs.length>2?' +'+(g.eqs.length-2):'')+'</div></div><div class="rt">'+esc(fmtQ(g.res))+' <span class="cm">'+esc(g.un)+'</span><div class="cm">reserva</div>'+(g.falta?'<div><span class="tag c">comprar</span></div>':'')+'</div></button>';}
+    const r=R[0];
     const id=r[0],st=estPeca(a,r),un=v(a,r,'Un');
     return '<button class="card" data-p="'+esc(id)+'">'+thumb(S.d.imgApp&&S.d.imgApp.indexOf(id)>=0||S.img[id]?id:'')+'<div class="ci"><div class="cd">'+esc(v(a,r,'Descrição'))+'</div><div class="cc">'+esc(v(a,r,'Código'))+'</div><div class="cm">'+esc(id)+' · '+esc(v(a,r,'Fabricante'))+' · '+esc(nomeEqTag(v(a,r,'Equipamento')))+'</div></div><div class="rt">'+esc(fmtQ(st.e))+' <span class="cm">'+esc(un||'un')+'</span>'+(st.falta?'<div><span class="tag c">comprar</span></div>':'')+'</div></button>';
-  }).join('')+'</div>'+mais(L.length);
-  V.querySelector('.list').onclick=e=>{const c=e.target.closest('[data-p]');if(c)detPeca('Peças',c.dataset.p);};
+  }).join('')+'</div>'+mais(GR.length);
+  V.querySelector('.list').onclick=e=>{const g=e.target.closest('[data-g]');if(g)return detGrupo(g.dataset.g.split('|'));const c=e.target.closest('[data-p]');if(c)detPeca('Peças',c.dataset.p);};
 }
 /* ---- Serras (aba manuais_pecas) ---- */
 function lSerras(V){
