@@ -865,9 +865,10 @@ const AREA_NOME={GER:'Geral · quadros e auxiliares',ZSB:'Zona suja',ZLB:'Zona l
 const areaDe=setor=>setor?(String(setor).match(/^[A-Z]+/)||['Outros'])[0]:'A definir';
 let _eqVer=0,_eqMem=null;
 function equipLista(){const a=aba(EQ_AB),it=aba(IT_AB);if(_eqMem&&_eqMem.d===S.d&&_eqMem.v===_eqVer&&_eqMem.a===a.linhas&&_eqMem.n===a.linhas.length&&_eqMem.it===it.linhas.length)return _eqMem.E;const E=equipLista0();_eqMem={d:S.d,v:_eqVer,a:a.linhas,n:a.linhas.length,it:it.linhas.length,E};return E;}
+function unSep(un){return /^\d+$/.test(String(un).trim())?' – ':' - ';}
 function equipLista0(){
   const a=aba(EQ_AB),it=aba(IT_AB);
-  const E=a.linhas.map(r=>{const base=String(v(a,r,'Equipamento')||''),un=String(v(a,r,'Unidade')||'').trim();return {id:String(r[0]),setor:v(a,r,'Setor / TAG'),base,un,nome:base+(un?' – '+un:''),modelo:v(a,r,'Modelo'),of:v(a,r,'OF'),qtd:v(a,r,'Qtd'),origem:v(a,r,'Origem'),manual:v(a,r,'Manual'),local:v(a,r,'Área / local'),obs:v(a,r,'Observação'),r,itens:[]};});
+  const E=a.linhas.map(r=>{const base=String(v(a,r,'Equipamento')||''),un=String(v(a,r,'Unidade')||'').trim();return {id:String(r[0]),setor:v(a,r,'Setor / TAG'),base,un,nome:base+(un?unSep(un)+un:''),modelo:v(a,r,'Modelo'),of:v(a,r,'OF'),qtd:v(a,r,'Qtd'),origem:v(a,r,'Origem'),manual:v(a,r,'Manual'),local:v(a,r,'Área / local'),obs:v(a,r,'Observação'),r,itens:[]};});
   const porId={};E.forEach(e=>porId[e.id]=e);
   it.linhas.forEach(r=>{const e=porId[String(v(it,r,'Equip. ID'))];if(!e)return;const tag=v(it,r,'TAG'),desc=v(it,r,'Descrição');const f=famItem(tag,desc,v(it,r,'Família'));e.itens.push({id:String(r[0]),tag,desc,fam:f,grp:grupoFam(f),kw:v(it,r,'Pot.'),lig:v(it,r,'Ligação'),vias:v(it,r,'Vias'),quadro:v(it,r,'Quadro'),cod:v(it,r,'Código'),local:v(it,r,'Local físico'),est:v(it,r,'Estoque'),obs:v(it,r,'Observação'),r});});
   return E;
@@ -902,6 +903,7 @@ function lEquip(V){
 }
 function regDoEq(e,txt){const n=norm(txt);if(!n)return false;const nm=norm(e.nome),tg=norm(e.setor||'');
   if(n===nm||n===norm(eqNomeTag(e)))return true;
+  if(e.un&&e.setor&&equipLista().filter(x=>x.setor&&norm(x.setor)===tg).length>1){const sem0=n.replace(/\s*\([^)]*\)\s*$/,'').trim();return sem0===nm;}
   if(tg&&(n===tg||new RegExp('(^|[^a-z0-9.])'+tg.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![a-z0-9.])').test(n)))return true;
   const sem=n.replace(/\s*\([^)]*\)\s*$/,'').trim();return sem===nm;}
 function histDoEq(e){const a=aba('Histórico');return recentes(a,a.linhas.filter(r=>regDoEq(e,v(a,r,'Equipamento'))));}
@@ -1099,7 +1101,7 @@ function avisoProx(){const n=nAvisos();if(!n)return '';const L=proximas().filter
   return '<button class="aviso" data-ma="prox">⚠️<span><b>'+n+' manutenç'+(n===1?'ão':'ões')+' próxima'+(n===1?'':'s')+'</b>'+(at?' ('+at+' atrasada'+(at===1?'':'s')+')':'')+' — toque para ver e organizar a equipe.</span></button>';}
 function faltaTxt(f){return f<0?'atrasada há '+(-f)+' dia'+(f===-1?'':'s'):f===0?'é hoje':f===1?'amanhã':'em '+f+' dias';}
 function tagSimples(x){x=String(x==null?'':x).trim();const m=x.match(/\(([^()]+)\)\s*$/);return m?m[1].trim():x;}
-function nomeEqTag(t){t=String(t==null?'':t).trim();if(!t||/\([^()]+\)\s*$/.test(t))return t;const L=equipLista();if(!L._tag){L._tag=new Map();L.forEach(x=>{if(x.setor){const k=norm(x.setor);if(!L._tag.has(k))L._tag.set(k,x);}});}const e=L._tag.get(norm(t));return e?e.nome+' ('+e.setor+')':t;}
+function nomeEqTag(t){t=String(t==null?'':t).trim();if(!t||/\([^()]+\)\s*$/.test(t))return t;const L=equipLista();if(!L._tag){L._tag=new Map();L._multi=new Map();L.forEach(x=>{if(x.setor){const k=norm(x.setor);L._multi.set(k,(L._multi.get(k)||0)+1);if(!L._tag.has(k))L._tag.set(k,x);}});}const k=norm(t),e=L._tag.get(k);if(e&&L._multi.get(k)>1)return e.un?e.base+(norm(e.base)===k?'':' ('+e.setor+')')+' · '+L._multi.get(k)+' unidades':t;return e?eqNomeTag(e):t;}
 function chipsPrazo(id){return '<div class="chd" id="'+id+'">'+PRAZOS.map(([d,t])=>'<button type="button" data-dd="'+d+'">'+t+'</button>').join('')+'</div>';}
 function ligaChips(id,inp,depois){const c=$('#'+id);if(!c)return;const marca=()=>c.querySelectorAll('[data-dd]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dd===String(num(inp.value)))));
   c.onclick=e=>{const b=e.target.closest('[data-dd]');if(!b)return;inp.value=b.dataset.dd;marca();if(depois)depois(+b.dataset.dd,b.textContent);};inp.addEventListener('input',marca);marca();}
@@ -1372,7 +1374,7 @@ function unGrupoDe(txt){if(!String(txt||'').trim())return null;const G=unGrupos(
   if(G.some(g=>g.eqs.some(e=>norm(eqNomeTag(e))===n||norm(e.nome)===n)))return null;
   const t=' '+n.replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ')+' ';
   return G.find(g=>g.chave.length&&g.chave.every(w=>t.includes(' '+w+' ')))||null;}
-function eqNomeTag(e){return e.nome+(e.setor?' ('+e.setor+')':'');}
+function eqNomeTag(e){return e.nome+(e.setor&&norm(e.nome).indexOf(norm(e.setor))!==0?' ('+e.setor+')':'');}
 function equipOpcoes(){
   const L=[],vis=new Set();
   const ab=aba('manuais_pecas'),orig=new Map(),bases=new Set();ab.linhas.forEach(r=>{const o=v(ab,r,'Aba origem'),e=v(ab,r,'Equipamento');if(o){bases.add(o);if(e&&!orig.has(e))orig.set(e,o);}});

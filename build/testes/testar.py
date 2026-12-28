@@ -229,6 +229,14 @@ async def principal():
         await pg.click('nav.tabs .nb[data-t="manut"]'); await pg.wait_for_timeout(300)
         await pg.click('#fab'); await pg.wait_for_timeout(500)
         await pg.click('#hEl'); await pg.wait_for_timeout(300)
+        # HIG 007 instalado em 3 pontos: cada um aparece com o próprio nome
+        try:
+            await pg.fill('#epQ', 'HIG 007'); await pg.wait_for_timeout(300)
+            nomes = [ ' '.join((await x.inner_text()).split()) for x in await pg.locator('#epL [data-ev]').all() ]
+            quer = ['HIG 007 - Abate Zona Suja', 'HIG 007 - Abate Zona Limpa', 'HIG 007 - Miúdos/Bucharia Limpa']
+            reg('Equipamento em 3 pontos (HIG 007) aparece com o nome de cada ponto', all(any(q in n for n in nomes) for q in quer), ' | '.join(nomes[:4]))
+        except Exception as e:
+            reg('Equipamento em 3 pontos (HIG 007)', False, str(e).split('Call log')[0][:160])
         await pg.fill('#epQ', 'ZSB 005'); await pg.wait_for_timeout(300)
         await pg.locator('#epL [data-ev]').first.click(); await pg.wait_for_timeout(200)
         eq = await pg.input_value('#hE')
