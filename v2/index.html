@@ -143,29 +143,6 @@ textarea.f{min-height:70px}
 #ilAl{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:28;max-width:560px;margin:0 auto;background:#9d1c12;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.45)}
 #ilAl b{font-size:17px}#ilAl .il{margin:4px 0 10px;font-size:15px;line-height:1.4}#ilAl .btns{margin:0}#ilAl .btn{margin:0;background:#fff;color:#141414;border-color:#fff}#ilAl .btn.v{background:none;color:#fff}
 body.mapon{overflow:hidden}body.mapon #sheet,body.mapon #toast{z-index:60}body.mapon #eqPick{z-index:65}
-.mpin{position:relative;width:100%;transform-origin:0 0}.mpin img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
-.mpin.add{cursor:crosshair}
-.lp{position:absolute;transform:translate(-50%,-50%);min-width:24px;height:24px;padding:0 4px;border-radius:12px;border:2px solid #1c1c1e;background:#fff;color:#1c1c1e;font:700 11px/20px system-ui;text-align:center;cursor:pointer;z-index:2}
-.lp.n1{background:#FACC15}.lp.n2{background:#F97316;color:#fff}.lp.n3{background:#DC2626;color:#fff;border-color:#7f1d1d}
-.lp.ag{outline:3px dashed #2F5DA8;outline-offset:2px}.lp.sel{box-shadow:0 0 0 4px rgba(227,95,10,.6)!important}
-.lp.off{opacity:.45}
-.lp.pd{border-color:#DC2626;border-style:dashed}.lp.pd::after{content:'!';position:absolute;top:-9px;right:-9px;width:16px;height:16px;border-radius:50%;background:#DC2626;color:#fff;font:700 11px/16px system-ui;text-align:center;border:1px solid #fff}
-.fe{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:5px;opacity:.9;color:#fff;font:700 11px/18px system-ui;text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:none;z-index:1}
-.fe.C{background:#E35F0A}.fe.S{background:#B42318}.fe.R{background:#2F5DA8}
-.pl{position:absolute;z-index:1}.pl.ed{cursor:pointer}
-.pl.h{height:16px;transform:translateY(-50%)}.pl.v{width:16px;transform:translateX(-50%)}
-.pl::after{content:'';position:absolute}.pl.h::after{left:0;right:0;top:50%;border-top:3px dashed #2F5DA8;transform:translateY(-50%)}.pl.v::after{top:0;bottom:0;left:50%;border-left:3px dashed #2F5DA8;transform:translateX(-50%)}
-.pl.sel::after{border-color:#E35F0A;border-style:solid}
-.pl span{position:absolute;left:2px;top:-4px;font:600 10px/1 system-ui;color:#2F5DA8;background:rgba(255,255,255,.85);padding:1px 3px;border-radius:3px;white-space:nowrap;pointer-events:none}.pl.v span{top:2px;left:10px}
-.p1{position:absolute;width:12px;height:12px;border-radius:50%;background:#E35F0A;border:2px solid #fff;transform:translate(-50%,-50%);z-index:3;pointer-events:none}
-.mpbar{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;border-bottom:1px solid var(--ln);align-items:center;background:var(--sf)}
-.mpbar .chip{flex:none}
-.mppan{max-height:38vh;overflow:auto;border-top:1px solid var(--ln);background:var(--sf);padding:8px 12px}
-.mppan.min{max-height:none}.mppan.min .mpcorpo{display:none}
-.rk{display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:6px;align-items:center;font-size:13px;margin:3px 0}
-.rk i{display:block;height:10px;border-radius:5px;background:#F97316}
-.mpleg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin:4px 0}.mpleg span{display:inline-flex;align-items:center;gap:4px}.mpleg b{display:inline-block;width:12px;height:12px;border-radius:6px;border:2px solid #1c1c1e}
-
 body.esqon{overflow:hidden}
 .esqh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--ln);background:var(--sf)}
 .esqh .btn{padding:7px 11px;margin:0}
@@ -195,7 +172,7 @@ body.esqon{overflow:hidden}
 @media print{
   html,body{background:#fff!important;color:#000!important}
   @page{size:A4;margin:12mm 10mm}
-  #vApp,#vLogin,#sheet,#zoom,#toast,.fab,.selbar,#esqV,#mapV,#ilumV,#ilAl{display:none!important}
+  #vApp,#vLogin,#sheet,#zoom,#toast,.fab,.selbar,#esqV,#ilumV,#ilAl{display:none!important}
   #print{display:block!important;font:12px/1.35 Arial,Helvetica,sans-serif;color:#000}
   #print h1{font-size:18px;margin:0 0 2px}
   #print .meta{font-size:11px;color:#333;margin-bottom:10px}
@@ -510,7 +487,7 @@ function podeCadastrar(){return !!(S.user&&(isAdm()||(podeLancar()&&cadNomes().i
 /* login vale só para o dia: no primeiro acesso de cada dia pede ID e senha de novo (a fila de lançamentos fica guardada) */
 function loginDoDia(){if(S.user&&S.user.token&&S.user.dia!==hoje()){sessaoExpirada('Novo dia: entre de novo com seu ID e senha.');return false;}return true;}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loginDoDia();});window.addEventListener('focus',loginDoDia);setInterval(loginDoDia,60000);
-function abreApp(){$('#vLogin').hidden=true;$('#vApp').hidden=false;status();render();avisoDoDia();ilumAlarme();try{const k='pcm2_usn_'+hoje();if(isAdm()&&navigator.onLine&&!localStorage.getItem(k)){localStorage.setItem(k,1);api('usuarios').then(syncUsuNomes).catch(()=>{});}}catch(e){}}
+function abreApp(){$('#vLogin').hidden=true;$('#vApp').hidden=false;status();render();avisoDoDia();ilumAlarme();pushInicio();try{const k='pcm2_usn_'+hoje();if(isAdm()&&navigator.onLine&&!localStorage.getItem(k)){localStorage.setItem(k,1);api('usuarios').then(syncUsuNomes).catch(()=>{});}}catch(e){}}
 function avisoDoDia(){try{const n=nAvisos();if(!n)return;const k='pcm2_aviso_'+hoje();if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');setTimeout(()=>toast('⚠️ '+n+' manutenç'+(n===1?'ão próxima':'ões próximas')+' — veja em Manut. › Manutenções próximas'),800);}catch(e){}}
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('.nb');if(!b)return;if(b.dataset.t!==S.tab&&b.dataset.t==='check'&&!S.ck)S.ckModo='fazer';S.mSel=null;S.eqSel=null;S.tab=b.dataset.t;S.q='';S.chip='';S.lim=40;$('#q').value='';scrollTo(0,0);render();};
 $('#q').oninput=e=>{S.q=norm(e.target.value);S.lim=40;clearTimeout(render.t);render.t=setTimeout(renderLista,150);};
@@ -1926,7 +1903,6 @@ const mesNome=m=>{const p=String(m).split('-');return p.length===2?MESES[+p[1]-1
 function ledPend(a,r){return /^pend/i.test(String(v(a,r,'Status')||'').trim());}
 function ledMesDa(a,r){return ledPend(a,r)?'':(v(a,r,'Mês')||mesDe(v(a,r,'Data')));}
 function ledPendentes(){const a=aba(LED_AB);return a.linhas.filter(r=>ledPend(a,r));}
-function pendDoPonto(id){const a=aba(LED_AB);return ledPendentes().filter(r=>String(v(a,r,'Refletor')).trim().toUpperCase()===String(id).toUpperCase());}
 function diasDesde(d){const i=isoDe(d);return i?Math.max(0,difDias(i,hoje())):0;}
 function cardPend(a,r){const id=String(r[0]);const fc=fotoCapa(LED_AB,id);const n=diasDesde(v(a,r,'Data'));
   return '<button class="card" data-pd="'+esc(id)+'">'+(fc?thumb(fc):'')+'<div class="ci"><div class="cd">'+esc(v(a,r,'Setor'))+(v(a,r,'Refletor')?' · '+esc(v(a,r,'Refletor')):'')+'</div><div class="cm">'+esc(v(a,r,'Motivo'))+' · avisado em '+esc(br(v(a,r,'Data')))+(v(a,r,'Respons')?' por '+esc(v(a,r,'Respons')):'')+'</div>'+(v(a,r,'Observação')?'<div class="cm">'+esc(v(a,r,'Observação'))+'</div>':'')+'</div><div class="rt"><span class="tag '+(n>=7?'c':'w')+'">'+(n===0?'hoje':n===1?'há 1 dia':'há '+n+' dias')+'</span><div class="cm">'+esc(v(a,r,'Qtd')||'1')+' un</div></div></button>';}
@@ -1939,7 +1915,7 @@ function formPend(pre){pre=pre||{};
   abre('<div class="ph"><b>⏳ Nova troca pendente</b><button class="lnk" data-x>Fechar</button></div>'+
     '<div class="note">Registre o refletor com defeito. Ele fica na lista de pendências até alguém concluir a troca.</div>'+'<button type="button" class="btn" id="pIl" style="width:100%;margin:6px 0">🗺️ Está no mapa do abate? Marcar direto na planta</button>'+
     '<label>Setor / local *</label><input id="pS" class="f" list="dlPS" placeholder="ex.: Sala de abate – teto"><datalist id="dlPS">'+setores.map(e=>'<option value="'+esc(e)+'">').join('')+'</datalist>'+
-    '<div class="two"><div><label>Refletor (ponto no mapa)</label><input id="pR" class="f" list="dlPR" value="'+esc(pre.ponto||'')+'" placeholder="opcional, ex.: R012"><datalist id="dlPR">'+pontos().map(p=>'<option value="'+esc(p.id)+'">'+esc(p.reg+(p.desc?' · '+p.desc:''))+'</option>').join('')+'</datalist></div><div><label>Qtd</label><input id="pQ" class="f" inputmode="numeric" value="1"></div></div>'+
+    '<div class="two"><div><label>Refletor (ponto no mapa)</label><input id="pR" class="f" list="dlPR" value="'+esc(pre.ponto||'')+'" placeholder="opcional, ex.: PS-03/L05"><datalist id="dlPR">'+pontos().map(p=>'<option value="'+esc(p.id)+'">'+esc(p.reg+(p.desc?' · '+p.desc:''))+'</option>').join('')+'</datalist></div><div><label>Qtd</label><input id="pQ" class="f" inputmode="numeric" value="1"></div></div>'+
     '<label>Problema</label><select id="pM" class="f">'+['Queimado','Oscilando / piscando','Dano físico','Infiltração / umidade','Outro'].map(o=>'<option>'+o+'</option>').join('')+'</select>'+
     '<label>Observação</label><input id="pO" class="f" placeholder="ex.: 2º refletor depois da serra de peito">'+
     '<div class="box" style="margin:10px 0"><b>📷 Fotos</b><div class="ftgrid" id="pFtG"></div><div class="btns"><label class="btn">📷 Adicionar fotos<input type="file" accept="image/*" id="pFt" hidden multiple></label></div></div>'+
@@ -1954,7 +1930,7 @@ function formPend(pre){pre=pre||{};
     $('#pSv').disabled=true;const id='LED'+String(Date.now()).slice(-6);
     await enfileira({tipo:'incluir',aba:LED_AB,campos:{ID:id,'Data da troca':hoje(),'Setor / local':setor,'Refletor (identificação)':$('#pR').value.trim(),'Qtd':num($('#pQ').value)||1,'Motivo':$('#pM').value,'Observação':$('#pO').value.trim(),'Responsável':S.user.nome,'Status':'Pendente'}});
     if(F.length){await anexaFotos(F.map(x=>x.f),LED_AB,id,true);F.forEach(x=>URL.revokeObjectURL(x.u));}
-    toast('Pendência registrada');fecha();if($('#mapV')&&!$('#mapV').hidden)mapaDesenha();render();
+    toast('Pendência registrada');fecha();render();
   };
 }
 function detPend(id){
@@ -1966,7 +1942,7 @@ function detPend(id){
     '<div class="note">Ao concluir, a pendência vira uma troca registrada no mês, com o modelo instalado e a baixa no estoque.</div>');
   ligaFotosV($('#pane'),()=>{detPend(id);renderLista();});
   if($('#pdOk'))$('#pdOk').onclick=()=>formLed(null,{pend:String(id)});
-  if($('#pdMp'))$('#pdMp').onclick=()=>{fecha();abreMapa(String(v(a,r,'Refletor')).trim().toUpperCase());};
+  if($('#pdMp'))$('#pdMp').onclick=()=>{fecha();const x=ilumPorTag(v(a,r,'Refletor'));abreIlum(x?{id:x.o.id,l:x.l===x.o?'':x.l.id}:null);};
   if($('#pdX'))$('#pdX').onclick=()=>excluirLinha(LED_AB,r,'a pendência '+id);
 }
 function ledMeses(){const a=aba(LED_AB);const atual=hoje().slice(0,7);const set=new Set([atual]);a.linhas.forEach(r=>{const m=ledMesDa(a,r);if(m)set.add(m);});return [...set].sort().reverse().map(mesNome);}
@@ -1977,11 +1953,11 @@ function lLed(V){
   const L=a.linhas.filter(r=>mesNome(ledMesDa(a,r))===sel&&busca(r.join(' ')));
   const tot=L.reduce((s,r)=>s+(num(v(a,r,'Qtd'))||1),0);
   const set={};L.forEach(r=>{const k=v(a,r,'Setor')||'—';set[k]=(set[k]||0)+(num(v(a,r,'Qtd'))||1);});
-  V.innerHTML='<button class="aviso" id="ledMapa" style="background:var(--sf);color:inherit;border-color:var(--ln)">🗺️<span><b style="color:var(--ac)">Mapa de iluminação</b> — planta do abate com perfilados, lâmpadas e circuitos. Lâmpada marcada com defeito avisa a equipe.</span></button><div style="text-align:right;margin:-4px 0 4px"><button class="lnk" id="ledMapaV">Mapa antigo da evisceração</button></div>'+blocoPend()+'<div class="sum"><div><b>'+tot+'</b><span>refletores trocados</span></div><div><b>'+L.length+'</b><span>registros</span></div><div><b>'+Object.keys(set).length+'</b><span>setores</span></div></div>'+
+  V.innerHTML='<button class="aviso" id="ledMapa" style="background:var(--sf);color:inherit;border-color:var(--ln)">🗺️<span><b style="color:var(--ac)">Mapa de iluminação</b> — planta do abate com perfilados, lâmpadas e circuitos. Lâmpada marcada com defeito avisa a equipe.</span></button><div id="ledPush"></div>'+blocoPend()+'<div class="sum"><div><b>'+tot+'</b><span>refletores trocados</span></div><div><b>'+L.length+'</b><span>registros</span></div><div><b>'+Object.keys(set).length+'</b><span>setores</span></div></div>'+
     (L.length?'<div class="note">'+Object.keys(set).sort().map(k=>esc(k)+': '+set[k]).join(' · ')+'</div>':'')+
     '<div class="bar"><span>'+esc(sel)+'</span>'+(L.length?'<button class="lnk" id="ledPdf">PDF do mês</button>':'')+'</div>'+
     (L.length?'<div class="list">'+recentes(a,L).map(r=>'<button class="card" data-l="'+esc(r[0])+'"><div class="ci"><div class="cd">'+esc(v(a,r,'Setor'))+(v(a,r,'Refletor')?' · '+esc(v(a,r,'Refletor')):'')+'</div><div class="cm">'+esc(br(v(a,r,'Data')))+' · '+esc(v(a,r,'Motivo'))+(v(a,r,'Potência')?' · '+esc(v(a,r,'Potência'))+' W':'')+'</div><div class="cm">'+esc(v(a,r,'Respons'))+(v(a,r,'Modelo')?' · '+esc(v(a,r,'Modelo')):'')+'</div>'+(m=>m?'<div class="cm">⏱️ '+esc(m[0])+'</div>':'')(String(v(a,r,'Observação')||'').match(/Ficou .+? com defeito/))+'</div><div class="rt">'+esc(v(a,r,'Qtd')||'1')+'<div class="cm">un</div></div></button>').join('')+'</div>':'<div class="empty">Nenhuma troca registrada em '+esc(sel)+'.<br>Toque em <b>+ Troca</b>.</div>');
-  V.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>formLed(b.dataset.l));$('#ledMapa').onclick=()=>abreIlum();$('#ledMapaV').onclick=()=>abreMapa();ligaPend(V);
+  V.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>formLed(b.dataset.l));$('#ledMapa').onclick=()=>abreIlum();pushCaixa($('#ledPush'),true);ligaPend(V);
   const pb=$('#ledPdf');if(pb)pb.onclick=()=>pdfLed(sel,L);
 }
 function formLed(id,pre){pre=pre||{};
@@ -1995,7 +1971,7 @@ function formLed(id,pre){pre=pre||{};
   abre('<div class="ph"><b>'+(r?'Troca '+esc(id):pd?'✅ Concluir troca pendente':'Nova troca de refletor')+'</b><button class="lnk" data-x>Fechar</button></div>'+
     '<div class="two"><div><label>Data da troca</label><input id="lD" class="f" type="date" value="'+esc(dIso)+'"></div><div><label>Qtd</label><input id="lQ" class="f" inputmode="numeric" value="'+esc(g('Qtd')||'1')+'"></div></div>'+
     '<label>Setor / local</label><input id="lS" class="f" list="dlLS" value="'+esc(g('Setor'))+'" placeholder="ex.: Sala de abate – teto"><datalist id="dlLS">'+setores.map(e=>'<option value="'+esc(e)+'">').join('')+'</datalist>'+
-    '<div class="two"><div><label>Refletor (ponto no mapa)</label><input id="lR" class="f" list="dlLR" value="'+esc(g('Refletor')||pre.ponto||'')+'" placeholder="ex.: R012"><datalist id="dlLR">'+pontos().map(p=>'<option value="'+esc(p.id)+'">'+esc(p.reg+(p.desc?' · '+p.desc:''))+'</option>').join('')+'</datalist></div><div><label>Potência (W)</label><input id="lP" class="f" inputmode="numeric" value="'+esc(g('Potência'))+'"></div></div>'+
+    '<div class="two"><div><label>Refletor (ponto no mapa)</label><input id="lR" class="f" list="dlLR" value="'+esc(g('Refletor')||pre.ponto||'')+'" placeholder="ex.: PS-03/L05"><datalist id="dlLR">'+pontos().map(p=>'<option value="'+esc(p.id)+'">'+esc(p.reg+(p.desc?' · '+p.desc:''))+'</option>').join('')+'</datalist></div><div><label>Potência (W)</label><input id="lP" class="f" inputmode="numeric" value="'+esc(g('Potência'))+'"></div></div>'+
     campoModelo('lMd',g('Modelo'),'Modelo novo instalado')+
     (r?'':'<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="lBx"> <span id="lBxT">Dar baixa no estoque do modelo</span></label>')+
     '<label>Motivo</label><select id="lM" class="f">'+['Queimado','Oscilando / piscando','Dano físico','Infiltração / umidade','Preventiva','Outro'].map(o=>'<option'+(g('Motivo')===o?' selected':'')+'>'+o+'</option>').join('')+'</select>'+
@@ -2004,7 +1980,7 @@ function formLed(id,pre){pre=pre||{};
   if(r)ligaFotos(LED_AB,r,()=>formLed(id));
   const il0=!r&&pre.ilum?ilumAcha(pre.ilum.id,pre.ilum.l):null;if(il0){$('#lR').value=il0.tag;$('#lS').value=il0.setor;if(il0.l.w)$('#lP').value=il0.l.w;$('#lM').value=ilumRuim(il0.l.st)?IL_MOT[il0.l.st]:'Preventiva';if(il0.l.desde&&ilumRuim(il0.l.st)){const n=document.createElement('div');n.className='note';n.id='lIl';n.innerHTML='⏱️ Com defeito desde <b>'+esc(ilumData(il0.l.desde))+'</b>, há <b>'+esc(ilumDur(Date.now()-il0.l.desde))+'</b>. Esse tempo fica guardado no registro da troca.';$('#pane .ph').after(n);}}
   {const pp=()=>{const p=pontos().find(x=>x.id.toUpperCase()===$('#lR').value.trim().toUpperCase());if(!p)return;if(!$('#lS').value.trim())$('#lS').value=p.reg;if(!$('#lP').value.trim()&&p.pot)$('#lP').value=p.pot;};$('#lR').addEventListener('change',pp);$('#lR').addEventListener('input',pp);if(pre.ponto)pp();
-   const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='🗺️ Escolher no mapa';b.style.marginTop='6px';b.onclick=()=>{const rf=$('#lR').value.trim();fecha();if(/^R\d+$/i.test(rf))abreMapa(rf.toUpperCase());else{const x=ilumPorTag(rf);abreIlum(x?{id:x.o.id,l:x.l===x.o?'':x.l.id}:null);}toast('Toque na lâmpada e depois em "Registrar troca"');};if(!il0)$('#lR').closest('.two').after(b);}
+   const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='🗺️ Escolher no mapa';b.style.marginTop='6px';b.onclick=()=>{const rf=$('#lR').value.trim();fecha();const x=ilumPorTag(rf);abreIlum(x?{id:x.o.id,l:x.l===x.o?'':x.l.id}:null);toast('Toque na lâmpada e depois em "Registrar troca"');};if(!il0)$('#lR').closest('.two').after(b);}
   {const bx=()=>{const cb=$('#lBx');if(!cb)return;const pc=pecaDoModelo($('#lMd').value);const pa=aba('Peças');cb.disabled=!pc;if(!pc)cb.checked=false;else if(!cb.dataset.t)cb.checked=num(v(pa,pc,'Estoque atual'))>0;$('#lBxT').textContent=pc?'Dar baixa de '+(num($('#lQ').value)||1)+' no estoque de '+pc[0]+' (estoque atual: '+(v(pa,pc,'Estoque atual')||'0')+')':'Dar baixa no estoque (escolha um modelo da lista de peças)';};
    ligaModelo('lMd',$('#lP'),bx);$('#lQ').addEventListener('input',bx);if($('#lBx'))$('#lBx').onclick=()=>{$('#lBx').dataset.t=1;};
    if(!r&&!$('#lMd').value){const U=modelosUsados();if(U.length===1){$('#lMd').value=U[0];$('#lMd').dispatchEvent(new Event('change'));}}bx();}
@@ -2014,15 +1990,13 @@ function formLed(id,pre){pre=pre||{};
     const c={'Data da troca':d,'Mês':d.slice(0,7),'Setor / local':$('#lS').value.trim(),'Refletor (identificação)':$('#lR').value.trim(),'Potência (W)':$('#lP').value.trim(),'Qtd':num($('#lQ').value)||1,'Motivo':$('#lM').value,'Observação':$('#lO').value.trim(),'Modelo instalado':$('#lMd').value.trim(),'Responsável':valResp('lRs')};
     if(!c['Setor / local']){toast('Informe o setor / local');return;}
     if(r) await enfileira({tipo:'atualizar',aba:LED_AB,id,campos:c});
-    else { $('#lSv').disabled=true;const baixa=$('#lBx')&&$('#lBx').checked;const il=pd?null:(ilumPorTag(c['Refletor (identificação)'])||(pre.ilum&&c['Refletor (identificação)']===(il0&&il0.tag)?ilumAcha(pre.ilum.id,pre.ilum.l):null));let ilT='';
+    else { $('#lSv').disabled=true;const baixa=$('#lBx')&&$('#lBx').checked;const il=ilumPorTag(c['Refletor (identificação)']);let ilT='';
       if(il){ilT=ilumTempo(il.l,d);if(ilT)c['Observação']=['Ficou '+ilT+' com defeito (desde '+ilumData(il.l.desde)+')',c['Observação']].filter(Boolean).join(' · ');if(ilumRuim(il.l.st))c['Status']='Concluída';pre._t=ilT;}
       if(pd){const av='Avisado por '+(v(a,pd,'Respons')||'—')+' em '+br(v(a,pd,'Data'));c['Observação']=[c['Observação'],c['Observação'].indexOf('Avisado por')<0?av:''].filter(Boolean).join(' · ');c['Status']='Concluída';await enfileira({tipo:'atualizar',aba:LED_AB,id:String(pre.pend),campos:c});}
       else{c.ID='LED'+String(Date.now()).slice(-6); await enfileira({tipo:'incluir',aba:LED_AB,campos:c});}
       if(il)await ilumTrocada(il,d,c['Potência (W)']);
-      const pc=pecaDoModelo(c['Modelo instalado']);if(pc&&baixa)await enfileira({tipo:'somar',aba:'Peças',id:String(pc[0]),campos:{'Estoque atual':-c.Qtd}});
-      const pt=c['Modelo instalado']?pontos().find(x=>x.id.toUpperCase()===c['Refletor (identificação)'].toUpperCase()):null;
-      if(pt&&(pt.modelo!==c['Modelo instalado']||(c['Potência (W)']&&String(pt.pot)!==c['Potência (W)']))){const cp={'Modelo':c['Modelo instalado']};if(c['Potência (W)'])cp['Potência (W)']=c['Potência (W)'];await enfileira({tipo:'atualizar',aba:PT_AB,id:pt.id,campos:cp});} }
-    toast((pd?'Pendência concluída · troca registrada em ':'Troca registrada em ')+mesNome(c['Mês'])+(pre._t?' · ficou '+pre._t+' com defeito':''));fecha();if($('#ilumV')){render();ilumMudou();return;}if($('#mapV')&&!$('#mapV').hidden){mapaDesenha();if(pre.ponto)detPonto(pre.ponto);return;}S.chip=mesNome(c['Mês']);render();
+      const pc=pecaDoModelo(c['Modelo instalado']);if(pc&&baixa)await enfileira({tipo:'somar',aba:'Peças',id:String(pc[0]),campos:{'Estoque atual':-c.Qtd}}); }
+    toast((pd?'Pendência concluída · troca registrada em ':'Troca registrada em ')+mesNome(c['Mês'])+(pre._t?' · ficou '+pre._t+' com defeito':''));fecha();if($('#ilumV')){render();ilumMudou();return;}S.chip=mesNome(c['Mês']);render();
   };
 }
 function pdfLed(mes,L){
@@ -2033,6 +2007,48 @@ function pdfLed(mes,L){
   pdfAbrir('Refletores_LED_'+mes.replace('/','_'));
 }
 
+
+/* ================= NOTIFICAÇÕES NO CELULAR (com o app fechado) =================
+ * Cada celular ativa uma vez. Quem envia é o Apps Script (arquivo PushApp) pelo carteiro worker/index.js.
+ * Enquanto o Apps Script não tiver o PushApp, nada disto aparece para a equipe.
+ */
+const pushIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(/mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+const pushInst=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const pushTem=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let _psK=null;
+async function pushPub(){if(_psK!==null)return _psK;if(!navigator.onLine)return ls.get('pcm2_pushk')||'';try{_psK=(await api('pushChave')).publica||'';ls.set('pcm2_pushk',_psK);return _psK;}catch(e){if(/desconhecida/i.test(e.message)){_psK='';return '';}return ls.get('pcm2_pushk')||'';}}
+const pushB=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const pushSW=()=>Promise.race([navigator.serviceWorker.ready,new Promise((o,k)=>setTimeout(()=>k(new Error('O app ainda está carregando. Tente de novo em instantes.')),10000))]);
+async function pushSub(){const g=await pushSW();return g.pushManager.getSubscription();}
+async function pushLiga(){
+  const pub=await pushPub();if(!pub)throw new Error('O servidor ainda não tem as notificações.');
+  const p=await Notification.requestPermission();if(p!=='granted')throw new Error('As notificações estão bloqueadas neste celular. Libere nas configurações do navegador ou do app.');
+  const g=await pushSW();let s=await g.pushManager.getSubscription();
+  if(s&&ls.get('pcm2_pushusa')!==pub){await s.unsubscribe();s=null;}
+  if(!s)s=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushB(pub)});
+  const r=await api('pushAssina',{sub:s.toJSON(),teste:true});ls.set('pcm2_pushusa',pub);ls.set('pcm2_pushdia',hoje()+S.user.nome);return r;}
+async function pushDesliga(){const s=await pushSub();if(s){const j=s.toJSON();await api('pushAssina',{sub:j,sai:true});await s.unsubscribe();}ls.set('pcm2_pushusa',null);}
+/* curto=true: na aba LED, só convida quem ainda não ativou */
+async function pushCaixa(el,curto){if(!el||!S.user)return;try{
+  if(!await pushPub())return;
+  const bx=(t,b)=>{if(el.isConnected)el.innerHTML='<div class="box"><b>📲 Notificações no celular</b><div class="note">'+t+'</div>'+(b?'<div class="btns">'+b+'</div>':'')+'</div>';};
+  const txt='Receba o aviso de lâmpada com defeito mesmo com o PCM fechado.';
+  if(pushIOS()&&!pushInst()){bx(txt+'<br>No iPhone, primeiro coloque o PCM na Tela de Início: no Safari, toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>. Depois abra o PCM pelo ícone e volte aqui. Precisa do iOS 16.4 ou mais novo.');return;}
+  if(!pushTem()){if(!curto)bx('Este navegador não recebe notificações.'+(pushIOS()?' Atualize o iPhone para o iOS 16.4 ou mais novo.':' Use o Chrome.'));return;}
+  const on=Notification.permission==='granted'&&!!ls.get('pcm2_pushusa')&&!!await pushSub();
+  if(on&&curto){el.innerHTML='';return;}
+  if(Notification.permission==='denied'){bx('As notificações estão bloqueadas neste celular. Libere o PCM nas configurações de notificações e abra o app de novo.');return;}
+  bx(on?'Ativadas neste celular.':txt,on?'<button class="btn" data-ps="t">Testar</button><button class="btn" data-ps="d">Desativar</button>':'<button class="btn p" data-ps="l">Ativar notificações</button>');
+  el.querySelectorAll('[data-ps]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{
+    if(b.dataset.ps==='d'){await pushDesliga();toast('Notificações desativadas neste celular');}
+    else{const r=await pushLiga();toast(r&&r.enviados?'Pronto! Você vai receber uma notificação de teste':'Ativado, mas o teste não saiu. Toque em Testar daqui a pouco');}
+  }catch(e){toast(e.message);}b.disabled=false;pushCaixa(el,curto);});
+}catch(e){}}
+/* uma vez por dia (ou quando troca o usuário) confirma a inscrição deste celular */
+async function pushInicio(){try{if(location.hash==='#led'){history.replaceState(null,'',location.pathname);S.tab='led';S.chip='';render();}
+  if(!ls.get('pcm2_pushusa')||!pushTem()||!navigator.onLine||Notification.permission!=='granted'||ls.get('pcm2_pushdia')===hoje()+S.user.nome)return;
+  const s=await pushSub();if(s){await api('pushAssina',{sub:s.toJSON()});ls.set('pcm2_pushdia',hoje()+S.user.nome);}else ls.set('pcm2_pushusa',null);}catch(e){}}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data!=='pcm-led'||!S.user)return;ilumFecha(true);S.tab='led';S.chip='';render();if(navigator.onLine)sincroniza(true);});
 
 /* ================= MAPA DE ILUMINAÇÃO DO ABATE (planta, perfilados, lâmpadas, circuitos) =================
  * A tela fica em iluminacao/ e conversa com o app por window.PCM_ILUM.
@@ -2048,6 +2064,8 @@ function ilumItens(){if(!S.d||!S.d.abas)return [];const a=aba(PT_AB);if(_ilM.d==
   const vi=new Set(),L=[];a.linhas.forEach(r=>{if(v(a,r,'Mapa')!==IL_MP)return;const id=String(r[0]);if(vi.has(id))return;try{const o=JSON.parse(v(a,r,'Observação'));if(!o||!o.k)return;o.id=id;vi.add(id);L.push(o);}catch(e){}});
   _ilM={d:S.d,v:_eqVer,a,L};return L;}
 function ilumLamps(){const R=[];ilumItens().forEach(o=>{const setor='Abate · piso '+(IL_PAV[o.pav]||'');if(o.k==='perf')(o.lamps||[]).forEach(l=>R.push({o,l,setor,tag:o.nome+'/L'+String(l.n).padStart(2,'0')}));else if(o.k==='lamp')R.push({o,l:o,setor,tag:o.nome});});return R;}
+/* lâmpadas do mapa para as listas dos formulários de LED */
+function pontos(){return ilumLamps().map(x=>({id:x.tag,reg:x.setor,desc:x.l.circ||x.o.circ||'',pot:x.l.w||''}));}
 function ilumDefeitos(){return ilumLamps().filter(x=>ilumRuim(x.l.st)).sort((a,b)=>(a.l.desde||0)-(b.l.desde||0));}
 function ilumAcha(id,l){return ilumLamps().find(x=>x.o.id===id&&(l?x.l.id===l:x.l===x.o))||null;}
 function ilumPorTag(t){t=String(t||'').trim().toUpperCase();return t?ilumLamps().find(x=>x.tag.toUpperCase()===t)||null:null;}
@@ -2105,13 +2123,9 @@ window.PCM_ILUM={
 function ilumBusca(){if(document.hidden||!navigator.onLine||!S.user||!S.d||S.sync||!$('#sheet').hidden||Date.now()-(ls.get('pcm2_sync')||0)<3e5)return;sincroniza(true);}
 document.addEventListener('visibilitychange',ilumBusca);setInterval(ilumBusca,6e4);
 
-/* ================= MAPA DE ILUMINAÇÃO (planta da evisceração, pontos de refletores) ================= */
+/* ================= REFLETORES: aba da planilha usada pelo mapa e modelos ================= */
 const PT_AB='Pontos iluminação';
 const PT_CAB=['ID','Mapa','Região','Descrição','X (%)','Y (%)','Potência (W)','Qtd','Ativo','Observação','Modelo'];
-const MAPAS=[{id:'EVISC',nome:'Evisceração',sub:'Layout 80387 · ZLB 001',src:'mapas/evisceracao.png',w:3400,h:2202}];
-const ETAPAS_EVISC=[[1, "C", "Início da carga", 24.29, 13.39], [2, "C", "Descida lateral esquerda", 17.35, 22.32], [3, "C", "Linha principal de carga", 54.95, 31.43], [4, "C", "Descida lateral direita", 91.96, 55.36], [5, "C", "Acionamento principal", 90.23, 86.43], [6, "C", "Trecho inferior e subida", 82.13, 80.8], [7, "C", "Trecho elevado", 74.61, 72.77], [8, "C", "Chaves de desvio 2R / 2L", 65.64, 76.79], [9, "C", "Linha inferior de carga", 47.43, 79.02], [10, "S", "Transpasse de saída", 13.59, 79.02], [11, "R", "Retorno inferior", 26.03, 85.27], [12, "R", "Subida central do retorno", 38.87, 53.57], [13, "R", "Acionamento do retorno", 39.91, 17.41], [14, "R", "Esticador pneumático", 49.74, 14.73], [15, "R", "Retorno superior", 41.64, 13.21]];
-const MP_PER=[['30','30 dias'],['90','90 dias'],['365','12 meses'],['0','Tudo']];
-
 /* ---- modelos de refletor = peças da aba Peças (categoria Refletores / Iluminação) ---- */
 function ehRefletor(a,r){return /refletor|iluminacao|luminaria/.test(norm(v(a,r,'Conjunto')+' '+v(a,r,'Equipamento')))||/(^|[^a-z])(refletor|refletores|luminaria|luminarias|lampada|lampadas)([^a-z]|$)/.test(norm(v(a,r,'Descrição')));}
 function rotModelo(a,r){return String(r[0])+' · '+v(a,r,'Descrição');}
@@ -2136,198 +2150,6 @@ function escolheModelo(alvo){
 }
 function campoModelo(id,val,rot){return '<label>'+rot+'</label><div style="display:flex;gap:8px"><input id="'+id+'" class="f" list="dl'+id+'" value="'+esc(val||'')+'" placeholder="Escolha na lista de peças" style="flex:1"><button type="button" class="btn" id="'+id+'B" style="white-space:nowrap">🔎 Peças</button></div><datalist id="dl'+id+'">'+modelosUsados().map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>';}
 function ligaModelo(id,potInp,depois){const inp=$('#'+id);const ap=()=>{const p=potDoModelo(inp.value);if(p&&potInp)potInp.value=p;if(depois)depois();};inp.addEventListener('change',ap);inp.addEventListener('input',()=>{if(depois)depois();});$('#'+id+'B').onclick=()=>escolheModelo(inp);}
-function pfc(x){const n=parseFloat(String(x==null?'':x).trim().replace(',','.'));return isNaN(n)?50:Math.max(0,Math.min(100,n));}
-function pontos(){const a=aba(PT_AB);return a.linhas.filter(r=>v(a,r,'Mapa')!==IL_MP).map(r=>({id:String(r[0]),mapa:v(a,r,'Mapa')||'EVISC',reg:v(a,r,'Região'),desc:v(a,r,'Descrição'),x:pfc(v(a,r,'X')),y:pfc(v(a,r,'Y')),pot:v(a,r,'Potência'),qtd:v(a,r,'Qtd')||'1',ativo:!/^n/i.test(v(a,r,'Ativo')||'Sim'),obs:v(a,r,'Observação'),modelo:v(a,r,'Modelo'),r}));}
-function trocasDe(id,dias){const a=aba(LED_AB);const lim=dias>0?addDias(hoje(),-dias):'';return a.linhas.filter(r=>!ledPend(a,r)&&String(v(a,r,'Refletor')).trim().toUpperCase()===String(id).toUpperCase()&&(!lim||isoDe(v(a,r,'Data'))>=lim));}
-function qtdTrocas(L){const a=aba(LED_AB);return L.reduce((s_,r)=>s_+(num(v(a,r,'Qtd'))||1),0);}
-function tarefaPonto(id){const a=aba(MN);return a.linhas.find(r=>norm(v(a,r,'Equipamento'))==='iluminacao'&&new RegExp('\\b'+id+'\\b','i').test(v(a,r,'Tarefa')));}
-function regioesIlum(){const s_=new Set();pontos().forEach(p=>p.reg&&s_.add(p.reg));const a=aba(LED_AB);a.linhas.forEach(r=>{const x=v(a,r,'Setor');if(x)s_.add(x);});return [...s_].sort((x,y)=>x.localeCompare(y,'pt'));}
-function mapaUI(){
-  let el=$('#mapV');if(el)return el;
-  el=document.createElement('div');el.id='mapV';el.className='esqv';el.hidden=true;
-  el.innerHTML='<div class="esqh"><button class="btn" id="mpX" aria-label="Fechar">✕</button><div class="esqt"><b id="mpTi">Mapa de iluminação</b><span id="mpSu"></span></div>'+
-    '<div class="esqn"><button class="btn" id="mpZm" aria-label="Diminuir">−</button><button class="btn" id="mpZp" aria-label="Aumentar">+</button><button class="btn" id="mpAdd" hidden>+ Ponto</button></div></div>'+
-    '<div class="mpbar" id="mpBar"></div>'+
-    '<div id="mpBox" class="esqbox"><div id="mpIn" class="mpin"><img id="mpImg" alt="Planta da área com os pontos de iluminação"><div id="mpFl"></div><div id="mpLn"></div><div id="mpPt"></div></div></div>'+
-    '<div class="mppan" id="mpPan"></div>';
-  document.body.appendChild(el);
-  const M=S.mapa={z:1,per:'365',fluxo:false,modo:'',sel:null,mapa:MAPAS[0],perf:ls.get('pcm2_perf')!=='0',p1:null,lnSel:null};
-  $('#mpX').onclick=()=>{el.hidden=true;document.body.classList.remove('mapon');M.modo='';};
-  $('#mpZp').onclick=()=>mapaZoom(M.z*1.5);$('#mpZm').onclick=()=>mapaZoom(M.z/1.5);
-  $('#mpAdd').onclick=()=>{M.modo=M.modo==='add'?'':'add';mapaDesenha();if(M.modo)toast('Toque na planta onde fica o refletor');};
-  $('#mpBar').onclick=e=>{const b=e.target.closest('[data-per]');if(b){M.per=b.dataset.per;mapaDesenha();return;}if(e.target.closest('#mpFx')){M.fluxo=!M.fluxo;mapaDesenha();return;}
-    if(e.target.closest('#mpPf')){M.perf=!M.perf;ls.set('pcm2_perf',M.perf?'1':'0');if(!M.perf&&M.modo.startsWith('ln'))M.modo='';mapaDesenha();return;}
-    if(e.target.closest('#mpLnAdd')){if(M.modo.startsWith('ln')){M.modo='';M.p1=null;}else{M.modo='ln';M.p1=null;M.perf=true;toast('Toque no início e depois no fim do perfilado');}mapaDesenha();}};
-  $('#mpIn').onclick=e=>{
-    const p_=e.target.closest('.lp');
-    if(p_&&!M.modo){detPonto(p_.dataset.pt);return;}
-    const l_=e.target.closest('.pl.ed');
-    if(l_&&!M.modo){detPerfilado(l_.dataset.ln);return;}
-    if(!M.modo)return;
-    const r=$('#mpIn').getBoundingClientRect();let x=+((e.clientX-r.left)/r.width*100).toFixed(2),y=+((e.clientY-r.top)/r.height*100).toFixed(2);
-    if(M.modo.startsWith('ln')){
-      if(!M.p1){M.p1={x,y};mapaDesenha();return;}
-      const K=M.mapa.h/M.mapa.w,a=M.p1,hz=Math.abs(x-a.x)>=Math.abs(y-a.y)*K;
-      const L=perfilados(),rid=M.modo.slice(3);
-      const n=hz?{o:'h',p:a.y,a:Math.min(a.x,x),b:Math.max(a.x,x)}:{o:'v',p:a.x,a:Math.min(a.y,y),b:Math.max(a.y,y)};
-      if(n.b-n.a<1){toast('Linha muito curta — toque no início e no fim do perfilado');M.p1=null;mapaDesenha();return;}
-      if(rid){const k=L.find(q=>q.id===rid);if(k)Object.assign(k,n);}else{let i=1;while(L.some(q=>q.id==='P'+i))i++;L.push(Object.assign({id:'P'+i,n:''},n));}
-      M.modo='';M.p1=null;salvaPerfilados(L).then(()=>{toast(rid?'Perfilado redesenhado':'Perfilado criado ('+(hz?'horizontal':'vertical')+')');mapaDesenha();});return;
-    }
-    {const sn=encaixa(x,y);if(sn.ok){x=sn.x;y=sn.y;toast('Alinhado ao perfilado');}}
-    if(M.modo==='add'){M.modo='';formPonto(null,{x,y});mapaDesenha();}
-    else if(M.modo.startsWith('mv:')){const id=M.modo.slice(3);M.modo='';enfileira({tipo:'atualizar',aba:PT_AB,id,campos:{'X (%)':String(x),'Y (%)':String(y)},admin:true}).then(()=>{toast('Ponto '+id+' movido');mapaDesenha();});}
-  };
-  $('#mpPan').onclick=e=>{const t=e.target.closest('[data-pt]');if(t){detPonto(t.dataset.pt);return;}if(e.target.closest('#mpMin')){$('#mpPan').classList.toggle('min');}};
-  /* pinça para zoom */
-  const box=$('#mpBox');let d0=0,z0=1;
-  box.addEventListener('touchstart',e=>{if(e.touches.length===2){d0=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);z0=M.z;}},{passive:true});
-  box.addEventListener('touchmove',e=>{if(e.touches.length===2&&d0){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);mapaZoom(z0*d/d0);}},{passive:false});
-  box.addEventListener('touchend',()=>{d0=0;});
-  box.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();mapaZoom(M.z*(e.deltaY<0?1.15:1/1.15));}},{passive:false});
-  return el;
-}
-function mapaZoom(z){const M=S.mapa;const box=$('#mpBox');const cx=(box.scrollLeft+box.clientWidth/2)/box.scrollWidth,cy=(box.scrollTop+box.clientHeight/2)/box.scrollHeight;
-  M.z=Math.max(1,Math.min(8,z));$('#mpIn').style.width=(M.z*100)+'%';
-  box.scrollLeft=cx*box.scrollWidth-box.clientWidth/2;box.scrollTop=cy*box.scrollHeight-box.clientHeight/2;}
-function abreMapa(sel){
-  const el=mapaUI();const M=S.mapa;el.hidden=false;document.body.classList.add('mapon');
-  const img=$('#mpImg');if(img.getAttribute('src')!==M.mapa.src)img.src=M.mapa.src;
-  M.sel=sel||null;mapaDesenha();
-  if(!M.ajust){M.ajust=1;requestAnimationFrame(()=>{const box=$('#mpBox');const zh=box.clientHeight/(box.clientWidth*M.mapa.h/M.mapa.w);if(zh>1.05)mapaZoom(Math.min(zh,3));});}
-  if(sel){const p_=pontos().find(x=>x.id===sel);if(p_){mapaZoom(3);setTimeout(()=>{const box=$('#mpBox');box.scrollLeft=p_.x/100*box.scrollWidth-box.clientWidth/2;box.scrollTop=p_.y/100*box.scrollHeight-box.clientHeight/2;},60);}}
-}
-function mapaDesenha(){
-  const M=S.mapa;if(!M||$('#mapV').hidden)return;const adm=isAdm()&&podeLancar();const dias=+M.per;
-  $('#mpAdd').hidden=!adm;$('#mpAdd').textContent=M.modo==='add'?'Cancelar':'+ Ponto';$('#mpIn').classList.toggle('add',!!M.modo);
-  $('#mpTi').textContent='Mapa de iluminação · '+M.mapa.nome;
-  const P=pontos().filter(p=>p.mapa===M.mapa.id);
-  const C={};P.forEach(p=>C[p.id]=qtdTrocas(trocasDe(p.id,dias)));
-  const ag={};const pr=proximas();P.forEach(p=>{const t=tarefaPonto(p.id);if(t){const x=pr.find(q=>q.id===String(t[0]));if(x&&x.falta<=AVISO_DIAS)ag[p.id]=x;}});
-  $('#mpSu').textContent=P.length+' ponto'+(P.length===1?'':'s')+' · '+M.mapa.sub+(M.modo.startsWith('ln')?(M.p1?' · agora toque no FIM do perfilado':' · toque no INÍCIO do perfilado'):M.modo==='add'?' · toque na planta para criar o ponto'+(M.perf&&perfilados().length?' (encaixa no perfilado mais próximo)':''):M.modo.startsWith('mv:')?' · toque no novo local do ponto '+M.modo.slice(3):'');
-  $('#mpBar').innerHTML=MP_PER.map(([k,t])=>'<button class="chip" data-per="'+k+'" aria-pressed="'+(M.per===k)+'">'+t+'</button>').join('')+'<button class="chip" id="mpFx" aria-pressed="'+M.fluxo+'">🔁 Fluxo da linha</button><button class="chip" id="mpPf" aria-pressed="'+M.perf+'">📏 Perfilados'+(perfilados().length?' ('+perfilados().length+')':'')+'</button>'+(adm&&M.perf?'<button class="chip" id="mpLnAdd" aria-pressed="'+M.modo.startsWith('ln')+'">'+(M.modo.startsWith('ln')?'Cancelar linha':'+ Linha')+'</button>':'');
-  $('#mpIn').classList.toggle('add',!!M.modo);
-  $('#mpLn').innerHTML=(M.perf?perfilados().map(l=>'<div class="pl '+l.o+(adm?' ed':'')+(M.lnSel===l.id?' sel':'')+'" data-ln="'+esc(l.id)+'" style="'+(l.o==='h'?'left:'+l.a+'%;width:'+(l.b-l.a)+'%;top:'+l.p+'%':'top:'+l.a+'%;height:'+(l.b-l.a)+'%;left:'+l.p+'%')+'">'+(l.n?'<span>'+esc(l.n)+'</span>':'')+'</div>').join(''):'')+(M.p1?'<div class="p1" style="left:'+M.p1.x+'%;top:'+M.p1.y+'%"></div>':'');
-  $('#mpFl').innerHTML=M.fluxo?ETAPAS_EVISC.map(([n,t,ti,x,y])=>'<div class="fe '+t+'" style="left:'+x+'%;top:'+y+'%" title="'+esc(ti)+'">'+n+'</div>').join(''):'';
-  $('#mpPt').innerHTML=P.map(p=>{const n=C[p.id];const cl=n>=3?'n3':n===2?'n2':n===1?'n1':'';const halo=n?'box-shadow:0 0 0 '+(4+Math.min(n,8)*4)+'px rgba(220,38,38,'+(0.12+Math.min(n,8)*0.03)+')':'';
-    return '<div class="lp '+cl+(pendDoPonto(p.id).length?' pd':'')+(ag[p.id]?' ag':'')+(p.ativo?'':' off')+(M.sel===p.id?' sel':'')+'" data-pt="'+esc(p.id)+'" style="left:'+p.x+'%;top:'+p.y+'%;'+halo+'" title="'+esc(p.id+' · '+p.reg+(n?' · '+n+' troca(s)':''))+'">'+esc(p.id.replace(/^R0*/,'R'))+'</div>';}).join('');
-  /* painel: ranking por região e pontos mais trocados */
-  const per=MP_PER.find(x=>x[0]===M.per)[1];
-  const reg={};P.forEach(p=>{const k=p.reg||'(sem região)';reg[k]=reg[k]||{t:0,p:0};reg[k].t+=C[p.id];reg[k].p++;});
-  const RK=Object.entries(reg).sort((a_,b_)=>b_[1].t-a_[1].t);const max=Math.max(1,...RK.map(x=>x[1].t));
-  const tot=P.reduce((s_,p)=>s_+C[p.id],0);
-  const a=aba(LED_AB);const ids=new Set(P.map(p=>p.id.toUpperCase()));const lim=dias>0?addDias(hoje(),-dias):'';
-  const semPonto=a.linhas.filter(r=>!ledPend(a,r)&&(!lim||isoDe(v(a,r,'Data'))>=lim)&&!ids.has(String(v(a,r,'Refletor')).trim().toUpperCase()));
-  const top=P.filter(p=>C[p.id]).sort((x,y)=>C[y.id]-C[x.id]).slice(0,6);
-  const agL=Object.keys(ag);
-  $('#mpPan').innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b>Trocas · '+esc(per)+': '+tot+'</b><button class="lnk" id="mpMin">Mostrar/ocultar</button></div><div class="mpcorpo">'+
-    '<div class="mpleg"><span><b style="background:#fff"></b>0</span><span><b style="background:#FACC15"></b>1 troca</span><span><b style="background:#F97316"></b>2</span><span><b style="background:#DC2626"></b>3 ou mais</span><span><b style="background:#fff;outline:2px dashed #2F5DA8"></b>manutenção em até '+AVISO_DIAS+' dias</span></div>'+
-    (P.length?'':'<div class="note">Nenhum ponto cadastrado ainda.'+(isAdm()?' Toque em <b>+ Ponto</b> e depois na planta, onde fica cada refletor.':' O administrador cadastra os pontos.')+'</div>')+
-    (agL.length?'<div class="note" style="color:#2F5DA8">🗓️ Manutenção próxima: '+agL.map(id=>'<button class="lnk" data-pt="'+esc(id)+'">'+esc(id)+'</button> ('+esc(faltaTxt(ag[id].falta))+')').join(', ')+'</div>':'')+
-    (RK.length?'<div class="grp" style="margin-top:6px">Regiões mais afetadas</div>'+RK.map(([k,o])=>'<div class="rk"><span>'+esc(k)+'</span><i style="width:'+(o.t/max*100)+'%;opacity:'+(o.t?1:.15)+'"></i><b>'+o.t+'</b></div>').join(''):'')+
-    (top.length?'<div class="grp" style="margin-top:6px">Refletores com mais trocas</div><div>'+top.map(p=>'<button class="chip" data-pt="'+esc(p.id)+'">'+esc(p.id)+' · '+esc(p.reg||'—')+' · <b>'+C[p.id]+'</b></button>').join(' ')+'</div>':'')+
-    (semPonto.length?'<div class="note" style="margin-top:6px">'+semPonto.length+' troca(s) no período sem ponto no mapa (campo "Refletor" vazio ou diferente do ID do ponto).</div>':'')+'</div>';
-}
-
-/* ---- perfilados / calhas (linhas-guia no mapa, guardadas na aba Config app) ---- */
-function chavePerf(){return 'mapa:'+((S.mapa&&S.mapa.mapa.id)||'EVISC')+':perfilados';}
-function perfilados(){try{const L=JSON.parse(cfg(chavePerf())||'[]');return Array.isArray(L)?L.filter(l=>l&&(l.o==='h'||l.o==='v')):[];}catch(e){return [];}}
-function salvaPerfilados(L){L.forEach(l=>{['p','a','b'].forEach(k=>l[k]=+(+l[k]).toFixed(2));});return enfileira({tipo:'config',chave:chavePerf(),valor:L.length?JSON.stringify(L):''});}
-const PERF_TOL=1.6; /* distância máxima (em % da largura) para encaixar o ponto na linha */
-function encaixa(x,y,so){const M=S.mapa;if(!M||(!M.perf&&!so))return {ok:false,x,y};const K=M.mapa.h/M.mapa.w;let bh=null,bv=null;
-  (so?[so]:perfilados()).forEach(l=>{if(l.o==='h'){if(x<l.a-PERF_TOL||x>l.b+PERF_TOL)return;const d=Math.abs(y-l.p)*K;if(d<=PERF_TOL&&(!bh||d<bh.d))bh={d,l};}else{if(y<l.a-PERF_TOL/K||y>l.b+PERF_TOL/K)return;const d=Math.abs(x-l.p);if(d<=PERF_TOL&&(!bv||d<bv.d))bv={d,l};}});
-  if(bh)y=bh.l.p;if(bv)x=bv.l.p;return {ok:!!(bh||bv),x:+x.toFixed(2),y:+y.toFixed(2)};}
-function detPerfilado(id){
-  if(!isAdm())return;const M=S.mapa;let L=perfilados();const l=L.find(q=>q.id===id);if(!l)return;M.lnSel=id;mapaDesenha();
-  const hz=l.o==='h';const perto=()=>pontos().filter(p=>p.mapa===M.mapa.id).map(p=>({p,s:encaixa(p.x,p.y,l)})).filter(o=>o.s.ok&&(o.s.x!==p_x(o.p)||o.s.y!==p_y(o.p)));
-  const p_x=p=>+p.x.toFixed(2),p_y=p=>+p.y.toFixed(2);
-  const noL=pontos().filter(p=>p.mapa===M.mapa.id&&encaixa(p.x,p.y,l).ok).length;
-  abre('<div class="ph"><b>📏 Perfilado '+esc(id)+' · '+(hz?'horizontal':'vertical')+'</b><button class="lnk" data-x>Fechar</button></div>'+
-    '<label>Nome (opcional)</label><input id="pfN" class="f" value="'+esc(l.n||'')+'" placeholder="ex.: Perfilado da linha principal">'+
-    '<label>Ajuste fino da posição</label><div class="btns" style="margin-top:4px"><button class="btn" data-nd="-1">'+(hz?'↑↑':'←←')+'</button><button class="btn" data-nd="-0.2">'+(hz?'↑':'←')+'</button><button class="btn" data-nd="0.2">'+(hz?'↓':'→')+'</button><button class="btn" data-nd="1">'+(hz?'↓↓':'→→')+'</button></div>'+
-    '<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="pfJ" checked> Mover junto os '+noL+' refletor(es) desta linha</label>'+
-    '<div class="btns"><button class="btn p" id="pfS">Salvar nome</button><button class="btn" id="pfA">🧲 Alinhar refletores próximos</button></div>'+
-    '<div class="btns" style="margin-top:0"><button class="btn" id="pfR">✏️ Redesenhar (2 toques)</button><button class="btn" id="pfD" style="color:var(--cr)">🗑️ Excluir linha</button></div>'+
-    '<div class="note">As linhas servem só de guia para alinhar os refletores. Para escondê-las, use o botão "📏 Perfilados" no mapa. Excluir a linha não apaga os refletores.</div>');
-  const sai=()=>{M.lnSel=null;mapaDesenha();};$('#pane [data-x]').onclick=()=>{fecha();sai();};
-  $('#pane').querySelectorAll('[data-nd]').forEach(b=>b.onclick=async()=>{
-    const d=+b.dataset.nd;L=perfilados();const k=L.find(q=>q.id===id);if(!k)return;const ant=Object.assign({},k);k.p=Math.max(0,Math.min(100,+(k.p+d).toFixed(2)));
-    const mov=$('#pfJ').checked?pontos().filter(p=>p.mapa===M.mapa.id&&encaixa(p.x,p.y,ant).ok):[];
-    await salvaPerfilados(L);
-    for(const p of mov)await enfileira({tipo:'atualizar',aba:PT_AB,id:p.id,campos:hz?{'Y (%)':String(k.p)}:{'X (%)':String(k.p)},admin:true});
-    mapaDesenha();});
-  $('#pfS').onclick=async()=>{L=perfilados();const k=L.find(q=>q.id===id);if(k){k.n=$('#pfN').value.trim();await salvaPerfilados(L);}toast('Perfilado salvo');fecha();sai();};
-  $('#pfA').onclick=async()=>{const k=perfilados().find(q=>q.id===id);const A=pontos().filter(p=>p.mapa===M.mapa.id).map(p=>({p,s:encaixa(p.x,p.y,k)})).filter(o=>o.s.ok&&(o.s.x!==+o.p.x.toFixed(2)||o.s.y!==+o.p.y.toFixed(2)));
-    if(!A.length){toast('Nenhum refletor fora da linha por perto');return;}
-    for(const o of A)await enfileira({tipo:'atualizar',aba:PT_AB,id:o.p.id,campos:{'X (%)':String(o.s.x),'Y (%)':String(o.s.y)},admin:true});
-    toast(A.length+' refletor(es) alinhado(s)');mapaDesenha();};
-  $('#pfR').onclick=()=>{fecha();M.lnSel=id;M.modo='ln:'+id;M.p1=null;mapaDesenha();toast('Toque no novo início e depois no novo fim');};
-  $('#pfD').onclick=async()=>{if(!confirmar('Excluir o perfilado '+id+'? Os refletores continuam no mapa.'))return;await salvaPerfilados(perfilados().filter(q=>q.id!==id));toast('Perfilado excluído');fecha();sai();};
-}
-function formPonto(id,pos){
-  if(!isAdm()){toast('Só o administrador cadastra pontos');return;}
-  const p_=id?pontos().find(x=>x.id===id):null;const regs=regioesIlum();
-  const g=k=>p_?p_[k]:'';
-  abre('<div class="ph"><b>'+(p_?'Editar ponto '+esc(id):'Novo ponto de iluminação')+'</b><button class="lnk" data-x>Fechar</button></div>'+
-    (p_?'':'<div class="note">ID que será criado: <b>'+esc(proxIdPref(PT_AB,'R'))+'</b></div>')+
-    '<label>Região / setor *</label><input id="ptR" class="f" list="dlPtR" value="'+esc(g('reg'))+'" placeholder="ex.: Evisceração – plataforma da linha principal"><datalist id="dlPtR">'+regs.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+
-    '<label>Descrição do local</label><input id="ptD" class="f" value="'+esc(g('desc'))+'" placeholder="ex.: Teto, sobre a mesa de vísceras">'+
-    campoModelo('ptM',g('modelo'),'Modelo do refletor instalado')+
-    '<div class="two"><div><label>Potência (W)</label><input id="ptP" class="f" inputmode="numeric" value="'+esc(g('pot'))+'"></div><div><label>Qtd de luminárias</label><input id="ptQ" class="f" inputmode="numeric" value="'+esc(g('qtd')||'1')+'"></div></div>'+
-    (p_?'<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="ptA"'+(p_.ativo?' checked':'')+'> Ponto ativo</label>':'')+
-    '<label>Observação</label><input id="ptO" class="f" value="'+esc(g('obs'))+'">'+
-    '<div class="btns"><button class="btn p" id="ptS">'+(p_?'Salvar':'Cadastrar ponto')+'</button></div>');
-  ligaModelo('ptM',$('#ptP'));
-  $('#ptS').onclick=async()=>{
-    const reg=$('#ptR').value.trim();if(!reg){toast('Informe a região / setor');return;}
-    const c={'Região':reg,'Descrição':$('#ptD').value.trim(),'Modelo':$('#ptM').value.trim(),'Potência (W)':$('#ptP').value.trim(),'Qtd':$('#ptQ').value.trim()||'1','Observação':$('#ptO').value.trim()};
-    if(p_){c['Ativo']=$('#ptA').checked?'Sim':'Não';await enfileira({tipo:'atualizar',aba:PT_AB,id,campos:c,admin:true});toast('Ponto '+id+' salvo');fecha();}
-    else{const nid=proxIdPref(PT_AB,'R');Object.assign(c,{ID:nid,Mapa:S.mapa?S.mapa.mapa.id:'EVISC','X (%)':String(pos.x),'Y (%)':String(pos.y),'Ativo':'Sim'});await enfileira({tipo:'incluir',aba:PT_AB,campos:c,admin:true});toast('Ponto '+nid+' criado');fecha();if(S.mapa)S.mapa.sel=nid;}
-    mapaDesenha();renderLista();
-  };
-}
-function detPonto(id){
-  const p_=pontos().find(x=>x.id===id);if(!p_)return;if(S.mapa){S.mapa.sel=id;mapaDesenha();}
-  const a=aba(LED_AB);const L=trocasDe(id,0).slice().sort((x,y)=>isoDe(v(a,y,'Data')).localeCompare(isoDe(v(a,x,'Data'))));
-  const t=tarefaPonto(id);const m=aba(MN);const px=t?proximas().find(q=>q.id===String(t[0])):null;
-  const adm=isAdm()&&podeLancar();
-  abre('<div class="ph"><b>💡 Refletor '+esc(id)+'</b><button class="lnk" data-x>Fechar</button></div>'+
-    '<div class="kv"><b>Região</b><span>'+esc(p_.reg||'—')+'</span>'+(p_.desc?'<b>Local</b><span>'+esc(p_.desc)+'</span>':'')+(p_.modelo?'<b>Modelo</b><span>'+esc(p_.modelo)+'</span>':'')+(p_.pot?'<b>Potência</b><span>'+esc(p_.pot)+' W</span>':'')+'<b>Luminárias</b><span>'+esc(p_.qtd)+'</span>'+(p_.obs?'<b>Obs.</b><span>'+esc(p_.obs)+'</span>':'')+(p_.ativo?'':'<b>Situação</b><span>Inativo</span>')+
-    '<b>Trocas</b><span>'+qtdTrocas(L)+' no total · '+qtdTrocas(trocasDe(id,365))+' em 12 meses</span>'+
-    '<b>Manutenção</b><span>'+(px?esc(dataBR(px.prox))+' ('+esc(faltaTxt(px.falta))+')'+(t?' · a cada '+num(v(m,t,'Dias'))+' dias':''):'sem agendamento')+'</span></div>'+
-    (pendDoPonto(id).length?'<div class="note" style="color:#DC2626">⚠️ Troca pendente desde '+esc(br(v(a,pendDoPonto(id)[0],'Data')))+' ('+esc(v(a,pendDoPonto(id)[0],'Motivo'))+'). Ao registrar a troca, a pendência é concluída.</div>':'')+
-    (podeLancar()?'<div class="btns"><button class="btn p" id="pdTr">💡 Registrar troca</button>'+(pendDoPonto(id).length?'':'<button class="btn" id="pdPd">⏳ Avisar defeito (pendente)</button>')+'<button class="btn" id="pdAg">🗓️ '+(t?'Alterar agendamento':'Agendar manutenção')+'</button></div>':'')+
-    (adm?'<div class="btns" style="margin-top:0"><button class="btn" id="pdEd">✏️ Editar</button><button class="btn" id="pdMv">📍 Mover</button><button class="btn" id="pdDl" style="color:var(--cr)">🗑️ Excluir</button></div>':'')+
-    '<div class="grp" style="margin-top:8px">Histórico de trocas · '+L.length+'</div>'+(L.length?'<div class="list">'+L.slice(0,30).map(r=>'<button class="card" data-l="'+esc(r[0])+'"><div class="ci"><div class="cd">'+esc(br(v(a,r,'Data')))+' · '+esc(v(a,r,'Motivo'))+'</div><div class="cm">'+esc(v(a,r,'Respons'))+(v(a,r,'Modelo')?' · '+esc(v(a,r,'Modelo')):'')+(v(a,r,'Observação')?' · '+esc(v(a,r,'Observação')):'')+'</div></div><div class="rt">'+esc(v(a,r,'Qtd')||'1')+'<div class="cm">un</div></div></button>').join('')+'</div>':'<div class="note">Nenhuma troca registrada neste ponto.</div>'));
-  $('#pane').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>formLed(b.dataset.l));
-  if($('#pdPd'))$('#pdPd').onclick=()=>formPend({ponto:id});
-  if($('#pdTr')){$('#pdTr').onclick=()=>{const pe=pendDoPonto(id)[0];formLed(null,pe?{ponto:id,pend:String(pe[0])}:{ponto:id});};$('#pdAg').onclick=()=>formAgendaPonto(id);}
-  if(adm){$('#pdEd').onclick=()=>formPonto(id);$('#pdMv').onclick=()=>{fecha();if(!S.mapa||$('#mapV').hidden)abreMapa(id);S.mapa.modo='mv:'+id;mapaDesenha();toast('Toque no novo local do ponto '+id);};
-    $('#pdDl').onclick=async()=>{if(!confirmar('Excluir o ponto '+id+' do mapa? As trocas já registradas continuam no histórico.'))return;await enfileira({tipo:'excluir',aba:PT_AB,id,admin:true});toast('Ponto excluído');fecha();if(S.mapa)S.mapa.sel=null;mapaDesenha();};}
-}
-function formAgendaPonto(id){
-  const p_=pontos().find(x=>x.id===id);if(!p_)return;const m=aba(MN);const t=tarefaPonto(id);
-  abre('<div class="ph"><b>🗓️ Manutenção do refletor '+esc(id)+'</b><button class="lnk" data-x>Fechar</button></div>'+
-    '<div class="note">'+esc(p_.reg||'')+(p_.desc?' · '+esc(p_.desc):'')+'</div>'+
-    '<label>Contar a partir de</label><input id="agD" class="f" type="date" value="'+hoje()+'">'+
-    '<label>Próxima manutenção daqui a</label>'+chipsPrazo('agCh')+
-    '<div class="two"><div><label>Dias</label><input id="agDi" class="f" inputmode="numeric" value="'+esc(t?num(v(m,t,'Dias')):'')+'"></div><div><label>Próxima em</label><input id="agN" class="f" type="date"></div></div>'+
-    '<label>Serviço</label><input id="agX" class="f" value="'+esc(t?v(m,t,'Tarefa'):'Inspeção e limpeza do refletor '+id)+'">'+
-    '<label>Responsável</label><input id="agR" class="f" value="'+esc(t?v(m,t,'Responsável'):'')+'">'+
-    '<div class="btns"><button class="btn p" id="agS">Agendar</button></div><div class="note">Aparece em Manutenção › Manutenções próximas e o aviso começa '+AVISO_DIAS+' dias antes.</div>');
-  const calc=()=>{const n=num($('#agDi').value);$('#agN').value=n>0?addDias($('#agD').value||hoje(),n):'';};
-  ligaChips('agCh',$('#agDi'),calc);$('#agDi').addEventListener('input',calc);$('#agD').onchange=calc;
-  $('#agN').onchange=()=>{const n=$('#agN').value;if(n){const d=difDias($('#agD').value||hoje(),n);$('#agDi').value=d>0?d:'';$('#agDi').dispatchEvent(new Event('input'));}};calc();
-  $('#agS').onclick=async()=>{
-    const d=num($('#agDi').value);if(!(d>0)){toast('Escolha o prazo (dias)');return;}
-    let tx=$('#agX').value.trim()||('Inspeção e limpeza do refletor '+id);if(!new RegExp('\\b'+id+'\\b','i').test(tx))tx+=' ('+id+')';
-    const base={[hdr(m,'Última execução','Última')]:$('#agD').value||hoje(),[hdr(m,'Dias')]:d,[hdr(m,'Tarefa')]:tx,[hdr(m,'Responsável')]:$('#agR').value.trim()};
-    if(t)await enfileira({tipo:'atualizar',aba:MN,id:String(t[0]),campos:base});
-    else{const nid=proxIdMN();await enfileira({tipo:'incluir',aba:MN,prefixo:'MP',campos:Object.assign({[m.cab[0]||'ID']:nid,[hdr(m,'Equipamento')]:'Iluminação',[hdr(m,'Tipo')]:'Elétrica',[hdr(m,'Grupo')]:'Iluminação · '+(p_.reg||''),[hdr(m,'Periodicidade')]:'A cada '+d+' dias'},base)});}
-    toast('Agendado · próxima em '+dataBR($('#agN').value));fecha();mapaDesenha();renderLista();
-  };
-}
-
 /* ================= ESQUEMA ELÉTRICO (folhas no Drive, índice por TAG / código) ================= */
 const ESQ_CACHE='pcm-esquema';
 const ESQ_IDXT=['Índice de Páginas','Índice de Equipamentos','Capa'];
@@ -2462,10 +2284,10 @@ async function lMais(V){
   const k=aba('Kits');const nf=S.fila;
   const imgs=Object.keys(S.img).length;
   V.innerHTML='<div class="box"><b>'+esc(S.user.nome)+'</b><div class="note">Perfil: '+esc(S.user.perfil)+(podeCadastrar()&&!isAdm()?' · pode cadastrar peças e equipamentos':'')+'</div><div class="btns">'+'<button class="btn" id="mManual">📘 Manutenção segundo o Manual</button><button class="btn" id="mEsq">📐 Esquema elétrico</button><button class="btn" id="mInv">⚡ Inversores</button>'+(isAdm()?'<button class="btn" id="mUsu">👥 Usuários</button><button class="btn" id="mNomes">✏️ Renomear abas e campos</button><button class="btn" id="mPac">📦 Importar equipamento novo</button><input type="file" id="mPacF" accept=".json,application/json" hidden>':'')+'<button class="btn" id="mSair">Sair</button></div></div>'+
-    '<div class="box"><b>Dados no celular</b><div class="note">'+Object.keys(S.d.abas).map(n=>esc(n)+': '+S.d.abas[n].linhas.length).join(' · ')+'</div><div class="note">Imagens guardadas: '+imgs+'</div><div class="note">Lançamentos aguardando envio: '+nf+'</div><div class="btns"><button class="btn" id="mFila">Ver fila</button><button class="btn" id="mImg">Baixar imagens de novo</button></div></div>'+
+    '<div id="mPush"></div><div class="box"><b>Dados no celular</b><div class="note">'+Object.keys(S.d.abas).map(n=>esc(n)+': '+S.d.abas[n].linhas.length).join(' · ')+'</div><div class="note">Imagens guardadas: '+imgs+'</div><div class="note">Lançamentos aguardando envio: '+nf+'</div><div class="btns"><button class="btn" id="mFila">Ver fila</button><button class="btn" id="mImg">Baixar imagens de novo</button></div></div>'+
     (k.cab.length?'<div class="box"><b>🧰 Kits de montagem</b>'+kitsHtml()+'</div>':'')+
     '<div class="note" style="text-align:center;margin:16px 0">PCM · app v'+esc(CONFIG.VERSAO)+'<br><span style="opacity:.75">Criado por MelNex<br>© 2026 Luiz Eduardo Borges dos Santos · Uso licenciado. Proibida a cópia ou distribuição sem autorização.</span></div>';
-  ligaKits(V);$('#mSair').onclick=sair;$('#mManual').onclick=abreManual;$('#mEsq').onclick=()=>abreEsquema({});$('#mInv').onclick=()=>abreInversores();if(isAdm()){$('#mNomes').onclick=()=>formNomes();$('#mPac').onclick=()=>$('#mPacF').click();$('#mPacF').onchange=ev=>{const f=ev.target.files[0];ev.target.value='';if(f)lePacote(f);};$('#mUsu').onclick=()=>telaUsuarios();}$('#mImg').onclick=()=>{baixaImagens(true);toast('Baixando imagens…');};
+  pushCaixa($('#mPush'));ligaKits(V);$('#mSair').onclick=sair;$('#mManual').onclick=abreManual;$('#mEsq').onclick=()=>abreEsquema({});$('#mInv').onclick=()=>abreInversores();if(isAdm()){$('#mNomes').onclick=()=>formNomes();$('#mPac').onclick=()=>$('#mPacF').click();$('#mPacF').onchange=ev=>{const f=ev.target.files[0];ev.target.value='';if(f)lePacote(f);};$('#mUsu').onclick=()=>telaUsuarios();}$('#mImg').onclick=()=>{baixaImagens(true);toast('Baixando imagens…');};
   $('#mFila').onclick=async()=>{const f=(await all('fila')).map(x=>x[1]).sort((a,b)=>a.ts-b.ts);abre('<div class="ph"><b>Fila de envio</b><button class="lnk" data-x>Fechar</button></div>'+(f.length?f.map(o=>'<div class="card" style="cursor:default"><div class="ci"><div class="cd">'+esc(o.tipo)+' · '+esc(o.aba||'imagem')+' '+esc(o.id||'')+'</div><div class="cm">'+new Date(o.ts).toLocaleString('pt-BR')+(o.erro?' · <span class="tag c">'+esc(o.erro)+'</span>':'')+'</div></div><button class="lnk" data-del="'+o.uid+'">Descartar</button></div>').join(''):'<div class="empty">Nada pendente.</div>'));
     $('#pane').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirmar('Descartar este lançamento? Ele não será enviado.'))return;await del('fila',b.dataset.del);S.fila=await count('fila');status();b.closest('.card').remove();});};
 }

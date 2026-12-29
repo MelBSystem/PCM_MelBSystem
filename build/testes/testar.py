@@ -90,6 +90,11 @@ class Srv:
         if ac == 'usuarios': return [{'usuario': 'Luiz', 'perfil': 'administrador', 'ativo': True, 'temSenha': True}, {'usuario': 'Claudio', 'perfil': 'lançar', 'ativo': True, 'temSenha': True}]
         if ac == 'salvarUsuario': return self.responde({'acao': 'usuarios'})
         if ac == 'esquemaIdx': return {'linhas': [], 'total': 0, 'pdf': ''}
+        if ac == 'pushChave':
+            if not getattr(self, 'push', None): raise Exception('Ação desconhecida: pushChave')
+            return {'publica': self.push}
+        if ac == 'pushAssina':
+            self.insc = getattr(self, 'insc', []); self.insc.append(b); return {'enviados': 1, 'total': 1}
         if ac == 'manuais': return [{k: v for k, v in m.items() if k != 'f'} for m in self.man]
         if ac == 'manualParte':
             m = [x for x in self.man if x['id'] == b['id']][0]; by = open(os.path.join(PDFS, m['f']), 'rb').read(); d = int(b.get('desde') or 0)
@@ -378,6 +383,26 @@ async def principal():
             try: await pg.screenshot(path=os.path.join(os.path.dirname(DADOS), 'falha_mapa.png'))
             except Exception: pass
             reg('Mapa de iluminação', False, str(e).split('Call log')[0][:200] + ' ' + '; '.join(errs[:2]))
+
+        # ---------------- 7c. notificações no celular ----------------
+        try:
+            FALSO = """(()=>{let s=null;const mk=()=>({toJSON:()=>({endpoint:'https://fcm.googleapis.com/fcm/send/x',keys:{p256dh:'a',auth:'b'}}),unsubscribe:async()=>{s=null;return true}});
+              const pm={getSubscription:async()=>s,subscribe:async o=>{window.__op=o.applicationServerKey.length;s=mk();return s}};
+              Object.defineProperty(navigator.serviceWorker,'ready',{get:()=>Promise.resolve({pushManager:pm})});
+              let perm='default';Object.defineProperty(Notification,'permission',{get:()=>perm});Notification.requestPermission=async()=>perm='granted';})()"""
+            srv = Srv(); ctx, pg, errs = await sessao(b, srv)
+            await pg.click('nav.tabs .nb[data-t="mais"]'); await pg.wait_for_timeout(500)
+            sem = await pg.locator('#mPush .box').count(); await ctx.close()
+            srv = Srv(); srv.push = base64.urlsafe_b64encode(b'\x04' + b'\x01' * 64).decode().rstrip('=')
+            ctx, pg, errs = await sessao(b, srv); await pg.evaluate(FALSO)
+            await pg.click('nav.tabs .nb[data-t="led"]'); await pg.click('#ledPush [data-ps="l"]'); await pg.wait_for_timeout(700)
+            some = await pg.locator('#ledPush .box').count(); await pg.click('nav.tabs .nb[data-t="mais"]'); await pg.wait_for_selector('#mPush [data-ps="d"]')
+            await pg.screenshot(path=os.path.join(os.path.dirname(DADOS), 'push1.png'))
+            await pg.click('#mPush [data-ps="d"]'); await pg.wait_for_selector('#mPush [data-ps="l"]'); I = srv.insc
+            reg('Notificações: ativa, testa e desativa (e fica escondido sem o PushApp)', sem == 0 and some == 0 and I[0].get('teste') and I[-1].get('sai') and await pg.evaluate('window.__op') == 65 and not errs, f'{len(I)} pedidos ' + '; '.join(errs[:2]))
+            await ctx.close()
+        except Exception as e:
+            reg('Notificações', False, str(e).split('Call log')[0][:200])
 
         # ---------------- 7. sem internet ----------------
         srv = Srv(); ctx, pg, errs = await sessao(b, srv, sw=True)
