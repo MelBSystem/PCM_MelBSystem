@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Mapa de iluminação</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1b1716;--mut:#665f5c;--lin:#ddd6d2;--vinho:#8e1b1f;--ouro:#e8b04a;--bg:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--lin);background:#fff;border-radius:8px;cursor:pointer;font-weight:600}
+button:hover{border-color:#9b918c}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #2f6fed;outline-offset:1px}
+[hidden]{display:none!important}
+.pri{background:var(--vinho);color:#fff;border-color:var(--vinho)}
+.per{color:var(--vinho)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#carga{position:fixed;inset:0;z-index:9;background:#d3d1c9;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;font-size:17px}
+#carga b{font-size:21px}#carga p{margin:0;max-width:34ch}#fx{font-size:19px}
+@media(max-width:820px){header h1{width:calc(100% - 60px)}#fx{min-width:44px;padding:0}#st{top:17px}}@media(max-width:360px){header .h{padding:0 8px}.seg button{padding:0 8px}}
+</style></head><body><div id="carga" role="status"><b>Mapa de iluminação</b><p id="cgt">Abrindo a planta…</p></div>
+<style>
+header{background:#141414;color:#fff;display:flex;align-items:center;gap:8px 14px;padding:8px 14px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;font-weight:700}
+.seg{display:flex;border:1px solid #57504d;border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:none;color:#fff;min-height:40px}
+.seg [aria-pressed=true]{background:var(--ouro);color:#141414}
+#st{font-size:14px;color:#d8d0cc;margin-left:auto}
+header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;display:block}
+#st.ruim{color:#ffc36b}
+header .h{background:none;color:#fff;border-color:#57504d;min-height:40px}
+</style>
+<header><button class="h" id="fx" aria-label="Fechar o mapa">✕</button><h1>Mapa de iluminação</h1>
+<div class="seg" role="group" aria-label="Pavimento"><button id="p-sup">Superior</button><button id="p-inf">Inferior</button></div>
+<span id="st" role="status">Abrindo…</span>
+<button class="h" id="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 010 10h-3"/></svg></button><button class="h" id="redo" aria-label="Refazer" title="Refazer (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 000 10h3"/></svg></button><button class="h" id="bpain">Resumo</button></header>
+<style>
+#tb{display:flex;gap:6px;padding:7px 14px;border-bottom:1px solid var(--lin);overflow-x:auto;flex:none}
+#tb button{flex:none;display:flex;align-items:center;gap:8px}
+#tb [aria-pressed=true]{background:#141414;color:#fff;border-color:#141414}
+#tb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+main{flex:1;display:flex;min-height:0;position:relative}
+#pal{flex:1;position:relative;background:#d3d1c9;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#dica{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);background:#141414;color:#fff;border-radius:8px;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px}
+#dica{pointer-events:none}#dica button,#dica input{pointer-events:auto}#dica button{min-height:44px;color:#141414}#dica button.pri{color:#fff}#dica button.per{color:#8e1b1f}#dica .nm{min-width:56px}#dica .qt{min-width:62px;text-align:center}@media(max-width:820px){#dica{left:6px;top:6px;max-width:calc(100% - 12px);gap:6px;padding:6px 8px}#dica button{padding:0 11px}}#dica input{width:90px;color:#141414;min-height:40px;border:0;border-radius:6px;padding:0 8px}
+#zoom{position:absolute;left:12px;bottom:12px;display:flex;gap:6px}#zoom button{min-width:44px;padding:0 10px}
+</style>
+<nav id="tb" aria-label="Ferramentas"></nav>
+<main><div id="col"><div id="pal"><canvas id="cv" tabindex="0" aria-label="Planta com o mapa de iluminação"></canvas><div id="dica" hidden></div>
+<div id="zoom"><button id="zm" aria-label="Afastar">−</button><button id="zp" aria-label="Aproximar">+</button><button id="zt">Ver tudo</button><button id="btr" aria-pressed="false" aria-label="Travar posições" title="Travar posições: só visualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path id="arco" d="M8 11V8a4 4 0 0 1 7.500-2"/></svg></button><button id="bqd" aria-expanded="false">Comandos</button></div></div>
+<style>
+#col{flex:1;display:flex;flex-direction:column;min-width:0}#btr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;display:block}#btr[aria-pressed=true]{background:#8e1b1f;color:#fff;border-color:#8e1b1f}#bqd[aria-expanded=true]{background:#141414;color:#fff}
+#qd{flex:none;background:#2b2d2c;color:#fff;border-top:3px solid #141414;padding:8px 12px 10px}
+#qd .cab{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:8px}#qd .cab b{font-size:17px}#qd .cab span{font-size:14px;color:#c9cdca;margin-right:auto}
+#qd .cab button{min-height:40px;color:#141414;padding:0 12px}
+#qds{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
+.cx{flex:none;background:#d9dcd8;color:#1b1716;border-radius:8px;padding:6px 10px 8px;box-shadow:inset 0 0 0 2px #b4b9b4}
+.cx h4{margin:0 0 5px;font-size:14px}.tri{display:flex;gap:3px;background:linear-gradient(#d9dcd8 30px,#8d938f 30px 34px,#c3c8c4 34px 62px,#8d938f 62px 66px,#d9dcd8 66px)}
+.dj{width:74px;flex:none;display:flex;flex-direction:column}
+.dj .mod{display:flex;flex-direction:column;align-items:center;min-height:98px;padding:5px 4px 4px;border:1px solid #a9aeaa;border-radius:4px;background:#f7f8f6;border-top:7px solid var(--c);gap:3px;width:100%}
+.dj.ger .mod{background:#e8eae7}.dj .fd{width:26px;height:46px;border-radius:4px;background:#1b1c1c;position:relative;display:block}
+.dj .fd i{position:absolute;left:3px;right:3px;height:21px;top:22px;border-radius:3px;background:#7b807c;transition:top .16s,background .16s;box-shadow:0 2px 0 #0006}
+.dj [aria-checked=true] .fd i{top:3px;background:#ffc23d}
+.dj .es{font-size:13px;font-weight:700;line-height:1.1}.dj .am{font-size:13px;font-weight:500;color:#5b615d;line-height:1.1}
+.dj .et{min-height:44px;border:0;background:none;padding:2px 0;font-size:13px;font-weight:600;line-height:1.15;width:100%;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:2px}
+.lg{display:flex!important;align-items:center;gap:10px;min-height:44px;margin:0!important;border-bottom:1px solid var(--lin);font-weight:500!important;font-size:15px!important}
+#pn .lg input{width:22px;min-height:22px;height:22px;flex:none;margin:0;accent-color:var(--vinho)}.lg span:last-child{margin-left:auto;color:var(--mut);font-size:14px;text-align:right}
+.dj span.et{display:grid;place-items:center}@media(max-width:820px){#qd .cab b{display:none}#qd .cab span{font-size:13px;width:100%;margin:0}#qd .cab{gap:4px 6px;margin-bottom:6px}#qd{padding:6px 8px 8px}#zoom button{padding:0 10px}#zoom{gap:5px;left:8px;bottom:8px}}
+</style>
+<section id="qd" aria-label="Disjuntores e interruptores" hidden><div class="cab"><b>Disjuntores e interruptores</b><span>Simulação: não desliga nada de verdade</span><button id="dtudo">Ligar tudo</button><button id="dnovo" class="pri" style="color:#fff">+ Disjuntor</button><button id="inovo">+ Interruptor</button></div><div id="qds"></div></section></div>
+<style>
+#pn{width:340px;flex:none;border-left:1px solid var(--lin);overflow-y:auto;padding:16px;background:#fff}
+#pn h2{font-size:22px;margin:0 0 4px;line-height:1.15;overflow-wrap:anywhere}#pn h3{font-size:16px;margin:20px 0 8px}
+#pn p{margin:4px 0 12px;color:var(--mut);font-size:15px}
+#pn label{display:block;font-size:14px;font-weight:600;margin:10px 0 0}
+#pn input:not([type=range]),#pn textarea,#pn select{width:100%;min-height:44px;padding:8px 10px;border:1px solid #b9b0ab;border-radius:8px;background:#fff;font-weight:400;font-size:16px;margin-top:3px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;align-items:end}
+.ac{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0;border-block:1px solid var(--lin);padding:10px 0}
+.nums b{display:block;font-size:28px;line-height:1.05}.nums span{font-size:14px;color:var(--mut)}
+.nums .q b{color:var(--vinho)}
+.ls button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--lin);border-radius:0;padding:0 4px;font-weight:500}
+.ls button span:last-child{margin-left:auto;color:var(--mut);font-size:14px;text-align:right}
+.cor{width:22px;height:12px;border:1px solid #4a4a47;border-radius:3px;flex:none}
+.lamps{display:flex;flex-wrap:wrap;gap:6px}.lamps button{min-width:44px;padding:0 6px}
+.sts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.lamps .ok,.sts .ok[aria-pressed=true]{background:#ffdc3d}.lamps .queimada,.sts .queimada[aria-pressed=true]{background:#c1121f;color:#fff}
+.lamps .piscando,.sts .piscando[aria-pressed=true]{background:#ff8a1f}.lamps .desativada,.sts .desativada[aria-pressed=true]{background:#0d5fa3;color:#fff}.lamps .falta,.sts .falta[aria-pressed=true]{background:#5b5653;color:#fff}
+#pn .so{display:none}
+@media(max-width:820px){#pn{position:absolute;inset:auto 0 0 0;width:auto;max-height:62%;border:0;border-top:3px solid #141414}#pn .so{display:block;float:right}
+#pn:not(.ab){display:none}h1{font-size:17px}header{padding:6px 10px}header .h{padding:0 10px}h1{width:100%;display:flex}#st{position:absolute;right:10px;top:9px;font-size:13px}header{position:relative;gap:6px}.seg button{padding:0 11px}#undo{margin-left:auto}#tb{padding:6px 10px}}
+@media(min-width:821px){#bpain{display:none}}
+</style>
+<aside id="pn" aria-label="Painel"></aside></main>
+<style>@media(max-width:820px){header h1{width:calc(100% - 60px)}#fx{min-width:44px;padding:0!important}#st{top:17px}}</style>
+<input type="file" id="arq" accept=".json" hidden>
+<datalist id="quads"></datalist><datalist id="tipos"><option>Tubular LED</option><option>Luminária hermética LED</option><option>High bay LED</option><option>Refletor LED</option><option>Fluorescente</option><option>Emergência</option></datalist>
+<script>
+const PT=parent!==window&&parent.PCM_ILUM;
+function inicia(PLANTA){const ED=PT.ed(),MA=PT.marca();
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const PAV={sup:'Superior',inf:'Inferior'},ST={ok:'Funcionando',queimada:'Queimada',piscando:'Piscando',falta:'Sem lâmpada',desativada:'Desativada'};
+const COR=['#39424a','#4fc3ff','#ff7fc4','#8fe35a','#a98bff','#2fd9c0','#4f7dff','#d5f06a'];
+const M0=0.010768; // metros por pixel: PDF de uma folha A0 1:50 reduzida, escala real 1:85
+let S=new Map(),pav='sup',tool='sel',sel=null,draft=null,med=null,hover=null,drag=null,hist=[],fut=[],op=.7,orto=true;
+const V={sup:null,inf:null},cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,D=1;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),itens=(p=pav)=>[...S.values()].filter(o=>o.pav===p);
+const esca=()=>S.get('config')?.mpp||M0,br=(n,d=1)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const comp=p=>{let s=0;for(let i=1;i<p.length;i++)s+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);return s};
+const em=(p,t)=>{let r=comp(p)*t;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],l=Math.hypot(b.x-a.x,b.y-a.y);if(r<=l||i===p.length-1){const f=l?Math.min(1,r/l):0;return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,a:Math.atan2(b.y-a.y,b.x-a.x)}}r-=l}return{...p[0],a:0}};
+const perto=(p,x,y)=>{let m={d:1e9},ac=0;const T=comp(p)||1;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],l=Math.hypot(b.x-a.x,b.y-a.y)||1e-6;const f=Math.max(0,Math.min(1,((x-a.x)*(b.x-a.x)+(y-a.y)*(b.y-a.y))/l/l)),px=a.x+(b.x-a.x)*f,py=a.y+(b.y-a.y)*f,d=Math.hypot(px-x,py-y);if(d<m.d)m={d,x:px,y:py,t:(ac+l*f)/T};ac+=l}return m};
+const circs=()=>[...new Set([...S.values()].flatMap(o=>o.k==='disj'?[o.nome]:[o.circ,...(o.lamps||[]).map(l=>l.circ)]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
+const cor=o=>{const i=circs().indexOf(o.circ);return i<0?COR[0]:COR[1+i%(COR.length-1)]};
+const RAD=Math.PI/180,norm=g=>{g=((Math.round(g)%360)+360)%360;return g>180?g-360:g},giro=l=>(+l.rot||0)*RAD;
+const disjs=()=>[...S.values()].filter(o=>o.k==='disj').sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{numeric:true}));
+const off=new Set(),niv=new Map(),qn=d=>d.quadro||'Iluminação',ligado=d=>off.has(d.id)||off.has('g:'+qn(d))?0:1; // so nesta tela: recarregar liga tudo
+let animando=0;function anima(){if(animando)return;let ant=performance.now();const passo=t=>{const k=matchMedia('(prefers-reduced-motion:reduce)').matches?1:Math.min(1,(t-ant)/260);ant=t;let mais=false;for(const d of[...disjs(),...inters()]){const a=d.k==='inter'?+!off.has(d.id):ligado(d);let v=niv.get(d.id)??1;if(v!==a){v=a>v?Math.min(a,v+k):Math.max(a,v-k);niv.set(d.id,v);if(v!==a)mais=true}}pinta();animando=mais?requestAnimationFrame(passo):0};animando=requestAnimationFrame(passo)}
+const alim=(o,l)=>l.circ||o.circ||'';
+const troca=(de,pa)=>[...S.values()].filter(o=>o.k!=='disj'&&(o.circ===de||o.lamps?.some(l=>l.circ===de))).map(o=>[o.id,{...o,circ:o.circ===de?pa:o.circ,...(o.lamps?{lamps:o.lamps.map(l=>l.circ===de?{...l,circ:pa}:l)}:{})}]);
+const inters=()=>[...S.values()].filter(o=>o.k==='inter'&&o.areas?.length),posL=(o,l)=>o.k==='perf'?em(o.pts,l.t):o;
+const dentro=(a,q)=>q.x>=a.x&&q.x<=a.x+a.w&&q.y>=a.y&&q.y<=a.y+a.h,naArea=(i,q)=>i.areas.some(a=>dentro(a,q));
+const doInter=i=>i.areas?.length?lista(i.pav).filter(x=>naArea(i,posL(x.o,x.l))):[];
+let alvoA=null;const iniArea=id=>{usa('area');alvoA=id;sel={id};tudo()};
+function fechaArea(g){const a={...ar({x:Math.min(g.q.x,g.f.x),y:Math.min(g.q.y,g.f.y)}),w:Math.round(Math.abs(g.f.x-g.q.x)),h:Math.round(Math.abs(g.f.y-g.q.y))},o=S.get(alvoA);if(!o)return usa('sel');
+ if(o.k==='inter'){tool='sel';sel={id:o.id};edita(o,{areas:[...(o.areas||[]),a]});return}
+ const m=[];for(const x of itens())if(x.k==='lamp'&&dentro(a,x))m.push([x.id,{...x,circ:o.nome}]);else if(x.k==='perf'){const d=x.lamps.filter(l=>dentro(a,em(x.pts,l.t)));if(x.lamps.length?d.length===x.lamps.length:x.pts.every(p=>dentro(a,p)))m.push([x.id,{...x,circ:o.nome,lamps:x.lamps.map(l=>({...l,circ:''}))}]);else if(d.length)m.push([x.id,{...x,lamps:x.lamps.map(l=>d.includes(l)?{...l,circ:o.nome}:l)}])}
+ tool='liga';dj=o.id;sel={id:o.id};m.length?muda(m):tudo()}
+const vira=id=>{const on=off.delete(id);if(!on)off.add(id);anima();return on};
+let dj=null;const atribui=o=>{const d=S.get(dj);if(d&&(o?.k==='perf'||o?.k==='lamp'))edita(o,{circ:o.circ===d.nome?'':d.nome})};
+// defeito: guarda desde quando, e ao trocar guarda quanto tempo levou
+const ruim=x=>x!=='ok'&&x!=='desativada',plu=(n,a)=>n+' '+a+(n===1?'':'s');
+const dur=ms=>{const h=Math.floor(Math.max(0,ms)/36e5),d=Math.floor(h/24);return h<1?plu(Math.max(0,Math.floor(ms/6e4)),'minuto'):d<1?plu(h,'hora'):plu(d,'dia')+(h%24?' e '+(h%24)+' h':'')};
+const dataC=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+const campoD=t=>t?new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
+const comSt=(l,st)=>{const a=Date.now();if(st===l.st)return{};if(ruim(st))return{st,desde:ruim(l.st)?l.desde||a:a};if(!ruim(l.st)||st==='desativada'||l.desde&&a-l.desde<12e4)return{st,desde:null};return{st,desde:null,hist:[...(l.hist||[]),{st:l.st,de:l.desde||a,ate:a}].slice(-30)}};
+const novaL={st:'ok',obs:'',desde:null,hist:[]};
+const nn=n=>'L'+String(n).padStart(2,'0');
+
+/* ---- salvar: aparelho + fila do PCM ---- */
+let pend=new Set(),gravando=null,espera=0;const LS='pcm2_ilum_pend';
+const guarda=()=>{try{pend.size?localStorage.setItem(LS,JSON.stringify([...pend].map(id=>[id,S.get(id)||null]))):localStorage.removeItem(LS)}catch{}};
+const lePCM=()=>{const v=new Set();for(const o of PT.itens()){v.add(o.id);if(!pend.has(o.id))S.set(o.id,o)}for(const id of[...S.keys()])if(!v.has(id)&&!pend.has(id))S.delete(id)};
+try{for(const[id,o]of JSON.parse(localStorage.getItem(LS)||'[]')){pend.add(id);if(o)S.set(id,o)}}catch{}
+const status=(t,r)=>{$('st').textContent=t;$('st').className=r?'ruim':''};
+const estado=()=>{if(pend.size)return status('Salvando…');const e=PT.estado();e.fila?status(e.online?'Enviando…':'Guardado, envia com internet',!e.online):status('Tudo salvo')};
+// junta as mudancas seguidas e entrega de uma vez para a fila do PCM
+async function descarrega(){clearTimeout(espera);espera=0;if(gravando)await gravando;if(!pend.size)return;
+ const L=[...pend].map(id=>[id,S.get(id)||null]);gravando=PT.grava(L).then(()=>{for(const[id,o]of L)if((S.get(id)||null)===o)pend.delete(id);guarda()},()=>{espera=setTimeout(descarrega,6000)});await gravando;gravando=null;if(pend.size&&!espera)espera=setTimeout(descarrega,2500);estado()}
+const grava=()=>{estado();clearTimeout(espera);espera=setTimeout(descarrega,2500)};
+addEventListener('pagehide',()=>{descarrega()});document.addEventListener('visibilitychange',()=>{if(document.hidden)descarrega()});
+function muda(l,reg=true){aviso=''; // l: [id, novo|null]
+ const m=l.map(([id,b])=>({id,a:S.get(id)||null,b}));for(const{id,b}of m){b?S.set(id,b):S.delete(id);pend.add(id)}
+ if(reg){hist.push(m);if(hist.length>200)hist.shift();fut=[]}guarda();grava();tudo()}
+const volta=(de,pa,k)=>{const m=de.pop();if(!m)return;pa.push(m);muda(m.map(x=>[x.id,x[k]]),false)};
+const edita=(o,x)=>muda([[o.id,{...o,...x}]]);
+function liga(){PT.ouvir(()=>{lePCM();estado();tudo(true)},descarrega);if(pend.size)grava();else estado()}
+lePCM();
+// troca: abre o registro do PCM (modelo, estoque, responsavel); a lampada volta a acender quando ele e salvo
+async function registra(){const s=lampSel();if(!s)return;const id=s.o.id,l=s.o.k==='perf'?s.l.id:'';await descarrega();PT.troca(id,l)}
+const recente=l=>l.desde&&Date.now()-l.desde<12e4;
+
+/* ---- planta e desenho ---- */
+const IMG={};for(const k in PLANTA){const P=PLANTA[k],f=u=>{const m=new Image;m.onload=()=>pinta();m.src=u;return m};IMG[k]={m:f(P.mini),q:f(P.miniEq),t:P.tiles.map(([x,y,u,v])=>({x,y,u,v,i:null,j:null}))}}
+const carrega=t=>{if(!t.i){t.i=new Image;t.j=new Image;t.i.onload=t.j.onload=()=>pinta();t.i.src=t.u;t.j.src=t.v}return t},pronta=i=>i.complete&&i.naturalWidth;
+const brilho=(c0,c1)=>{const b=document.createElement('canvas');b.width=b.height=256;const g=b.getContext('2d'),q=g.createRadialGradient(128,128,0,128,128,128);q.addColorStop(0,`rgba(${c0},.9)`);q.addColorStop(.07,`rgba(${c1},.55)`);q.addColorStop(.25,`rgba(${c1},.27)`);q.addColorStop(.55,`rgba(${c1},.1)`);q.addColorStop(1,`rgba(${c1},0)`);g.fillStyle=q;g.fillRect(0,0,256,256);return b};
+let vis0=null;const visu=()=>({tam:.8,luz:4.2,...S.get('visual'),...vis0});
+const LUZ={ok:brilho('255,248,222','255,190,70'),piscando:brilho('255,210,160','255,120,20')};
+function desenha(c,p,v,w,h,o={}){const P=PLANTA[p],I=IMG[p],z=v.z,vt=visu(),LV=new Map(disjs().map(d=>[d.nome,niv.get(d.id)??1])),nv=c=>LV.get(c)??1,IV=inters().filter(i=>i.pav===p&&(niv.get(i.id)??1)<1),nl=(cc,q)=>{let v=nv(cc);for(const i of IV)if(naArea(i,q))v=Math.min(v,niv.get(i.id));return v},marc=!o.full&&tool==='liga'&&S.get(dj)?.nome,VT=Math.sqrt(vt.tam/.8),X=x=>(x-v.x)*z,Y=y=>(y-v.y)*z,u=o.u||1;
+ c.fillStyle='#d3d1c9';c.fillRect(0,0,w,h);const mini=()=>{if(pronta(I.m))c.drawImage(I.m,X(0),Y(0),P.w*z,P.h*z);if(op&&pronta(I.q)){c.globalAlpha=op;c.drawImage(I.q,X(0),Y(0),P.w*z,P.h*z);c.globalAlpha=1}};
+ if(z*D<.42&&!o.full)mini();else{const vis=I.t.filter(t=>X(t.x+1024)>0&&Y(t.y+1024)>0&&X(t.x)<w&&Y(t.y)<h);let ok=true;for(const t of vis){carrega(t);if(!pronta(t.i)||!pronta(t.j))ok=false}
+  if(!ok)mini();else for(const k of['i','j']){if(k==='j')c.globalAlpha=op;for(const t of vis){const g=t[k],x0=Math.round(X(t.x)),y0=Math.round(Y(t.y));c.drawImage(g,x0,y0,Math.round(X(t.x+g.naturalWidth))-x0,Math.round(Y(t.y+g.naturalHeight))-y0)}c.globalAlpha=1}}
+ c.globalAlpha=1;c.lineJoin=c.lineCap='round';c.textAlign='center';c.textBaseline='middle';
+ const linha=pts=>{c.beginPath();pts.forEach((q,i)=>c[i?'lineTo':'moveTo'](X(q.x),Y(q.y)))};
+ const rot=(t,x,y,f,bg,fs=13)=>{c.font='600 '+fs*u+'px Barlow,sans-serif';const l=c.measureText(t).width+10*u;c.fillStyle=bg;c.beginPath();c.rect(x-l/2,y-(fs/2+3)*u,l,(fs+6)*u);c.fill();c.fillStyle=f;c.fillText(t,x,y+u)};
+ const lamp=(x,y,a,st,s,v=1,nm='')=>{if(v<.5&&(st==='ok'||st==='piscando'))st='desl';const L=Math.max(11*u*VT,vt.tam/esca()*z),A=Math.max(5*u*VT,vt.tam*.16/esca()*z);c.save();c.translate(x,y);c.rotate(a);
+  if(s){c.fillStyle='#2f6fed';c.fillRect(-L/2-5*u,-A/2-5*u,L+10*u,A+10*u)}
+  c.fillStyle={ok:'#fff6d6',queimada:'#2b2b2a',piscando:'#ffb060',falta:'#8b8d88',desl:'#a3a69f',desativada:'#4d86b5'}[st]||'#fff6d6';c.strokeStyle={ok:'#e59a1c',queimada:'#141414',piscando:'#b34700',falta:'#fff',desl:'#3f423e',desativada:'#0f3554'}[st]||'#e59a1c';if(st==='falta')c.setLineDash([3*u,3*u]);c.lineWidth=1.5*u;c.beginPath();c.rect(-L/2,-A/2,L,A);c.fill();c.stroke();c.setLineDash([]);
+  let cod=false;if(nm){const fs=Math.min(A*.78,20*u);if(fs>=(o.full?6:7.5)){c.font='700 '+fs+'px Barlow,sans-serif';if(c.measureText(nm).width<L*.92){cod=true;c.save();const g=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);if(g>Math.PI/2+.01&&g<=Math.PI*1.5+.01)c.rotate(Math.PI);c.fillStyle=st==='queimada'||st==='desativada'||st==='falta'?'#fff':'#2a2320';c.fillText(nm,0,fs*.06);c.restore()}}}
+  if(st==='desativada'){if(!cod){c.strokeStyle='#fff';c.lineWidth=Math.max(1.5*u,A*.16);c.beginPath();c.moveTo(-L*.3,0);c.lineTo(L*.3,0);c.stroke()}c.rotate(-a);c.setLineDash([6*u,5*u]);c.strokeStyle='#0d5fa3';c.lineWidth=3*u;c.beginPath();c.arc(0,0,L/2+4*u,0,7);c.stroke();c.setLineDash([])}
+  if(st==='queimada'){c.rotate(-a);c.strokeStyle='#e0101f';c.lineWidth=3*u;c.beginPath();c.arc(0,0,L/2+4*u,0,7);c.stroke()}c.restore()};
+ const acende=(x,y,st,v)=>{const g=LUZ[st];if(!g||!v)return;c.globalAlpha=v;const R=Math.max(20*u,vt.luz/esca()*z);c.globalCompositeOperation='screen';c.drawImage(g,x-R,y-R,2*R,2*R);c.globalCompositeOperation='source-over';c.globalAlpha=1};
+ const its=itens(p).map(i=>drag?.o&&drag.o.id===i.id?drag.o:i);if(drag?.x&&!o.full)its.push(drag.x);const larg=Math.max(11*u*VT,vt.tam/esca()*z)/2;
+ for(const tp of['parede','porta'])for(const i of its)if(i.k===tp){const L=i.larg/esca()*z,A=i.prof/esca()*z,s=!o.full&&sel?.id===i.id,a=giro(i),f=Math.max(.8*u,.016/esca()*z);c.save();c.translate(X(i.x),Y(i.y));
+  if(tp==='parede'){const k=Math.max(0,L-2*A);c.save();c.translate(A*.45,A*.8);c.rotate(a);c.fillStyle='#22222030';c.fillRect(-k/2,-A/2,k,A);c.fillRect(-k/2,-A*.35,k,A*.7);c.restore();c.rotate(a);if(s){c.fillStyle='#2f6fed88';c.fillRect(-L/2-4,-A/2-5,L+8,A+10)}
+   c.fillStyle='#b4b6ae';c.fillRect(-L/2,-A/2,L,A);c.strokeStyle='#dcddd6';c.lineWidth=f;c.beginPath();for(const y of[-A/2,A/2]){c.moveTo(-L/2+A/2,y);c.lineTo(L/2-A/2,y)}c.stroke()}
+  else{c.rotate(a);if(i.inv)c.scale(-1,1);const g=A/2+f;if(s){c.fillStyle='#2f6fed88';c.fillRect(-L/2-5,-g-5,L+10,2*g+10)}
+   c.fillStyle='#878a84';c.fillRect(-L/2,-g,L,2*g);c.strokeStyle='#e6e8e2';c.lineWidth=f*1.3;c.beginPath();for(const x of[-L/2,L/2]){c.moveTo(x,-g);c.lineTo(x,g)}c.stroke();
+   c.save();c.translate(-L/2,A/2);c.beginPath();c.arc(0,0,L,0,Math.PI/4);c.lineWidth=f;c.stroke();c.rotate(Math.PI/4);const e=Math.max(2*u,.04/esca()*z);c.fillStyle='#b4b6ae';c.fillRect(0,-e/2,L,e);c.strokeRect(0,-e/2,L,e);c.restore()}
+  c.restore()}
+ for(const i of its)if(i.k==='painel'){const L=i.larg/esca()*z,A=i.prof/esca()*z,n=i.portas.length,pw=L/n,s=!o.full&&sel?.id===i.id,a=giro(i);c.save();c.translate(X(i.x),Y(i.y));
+  const so=A*.22;c.save();c.translate(so*.6,so);c.rotate(a);c.fillStyle='#22222055';c.fillRect(-L/2,-A/2,L,A);c.restore();c.rotate(a);
+  if(s){c.fillStyle='#2f6fed';c.fillRect(-L/2-4,-A/2-4,L+8,A+8)}
+  c.fillStyle='#d9dcd8';c.fillRect(-L/2,-A/2,L,A);c.fillStyle='#b9beb9';c.fillRect(-L/2,A/2-A*.2,L,A*.2);c.strokeStyle='#5d625f';c.lineWidth=Math.max(.8*u,.012/esca()*z);c.beginPath();c.rect(-L/2,-A/2,L,A);for(let k=1;k<n;k++){c.moveTo(-L/2+k*pw,-A/2);c.lineTo(-L/2+k*pw,A/2)}c.stroke();
+  if(pw>9*u)for(let k=0;k<n;k++){c.fillStyle='#3f4442';c.fillRect(-L/2+(k+.8)*pw,A/2-A*.13,pw*.1,A*.08)}
+  if(pw>17*u&&A>15*u)for(let k=0;k<n;k++){c.save();c.translate(-L/2+(k+.5)*pw,-A*.08);if(Math.abs(norm(a/RAD))>90)c.rotate(Math.PI);c.fillStyle='#2b2f2d';c.font='600 '+Math.min(13*u,A*.5)+'px Barlow,sans-serif';c.fillText(k+1,0,0);c.restore()}
+  c.restore()}
+ for(const i of its){if(i.k==='perf')for(const l of i.lamps){const q=em(i.pts,l.t);acende(X(q.x),Y(q.y),l.st,nl(alim(i,l),q))}else if(i.k==='lamp')acende(X(i.x),Y(i.y),i.st,nl(i.circ,i))}
+ for(const i of its)if(i.k==='perf'){const s=!o.full&&sel?.id===i.id||marc&&marc===i.circ,g=i.forro?1.2*u:Math.max(2.5*u,.08/esca()*z);if(s){linha(i.pts);c.strokeStyle='#2f6fed88';c.lineWidth=g+12*u;c.stroke()}
+  linha(i.pts);if(i.forro)c.setLineDash([2*u,5*u]);else{c.strokeStyle=cor(i)===COR[0]?'#e6eae9':'#2b2e30';c.lineWidth=g+2.5*u;c.stroke()}c.strokeStyle=nv(i.circ)<.5?'#83867f':i.forro&&cor(i)===COR[0]?'#e6eae9':cor(i);c.lineWidth=g;c.stroke();c.setLineDash([])}
+ for(const i of its)if(i.k==='perf'){const T=comp(i.pts)*z;
+  for(const l of i.lamps){const q=em(i.pts,l.t);lamp(X(q.x),Y(q.y),q.a+giro(l),l.st,!o.full&&sel?.id===i.id&&sel.l===l.id,nl(alim(i,l),q),nn(l.n));}
+  if(T>50*u||sel?.id===i.id){const q=i.pts[0];rot(i.nome,X(q.x),Y(q.y)-16*u,cor(i)===COR[0]?'#fff':'#141414',cor(i))}
+  if(!o.full&&!trava&&sel?.id===i.id&&!sel.l)for(const q of i.pts){c.fillStyle='#fff';c.strokeStyle='#2f6fed';c.lineWidth=3;c.beginPath();c.arc(X(q.x),Y(q.y),9,0,7);c.fill();c.stroke()}}
+ for(const i of its){const x=X(i.x),y=Y(i.y),s=!o.full&&sel?.id===i.id;if(i.k==='lamp'){lamp(x,y,giro(i),i.st,s||marc&&marc===i.circ,nl(i.circ,i),i.nome);}
+  if(obra(i.k)&&s&&!trava)for(const k of[-1,1]){const e=pontaP(i,k);c.fillStyle='#fff';c.strokeStyle='#2f6fed';c.lineWidth=3;c.beginPath();c.arc(X(e.x),Y(e.y),9,0,7);c.fill();c.stroke()}
+  if(i.k==='painel'){const t=giro(i)-Math.PI/2,H=i.prof/2/esca()*z+(13+Math.abs(Math.cos(t))*16)*u;if(i.larg/esca()*z>30*u||s)rot(i.nome,x+Math.cos(t)*H,y+Math.sin(t)*H,'#fff','#141414')
+   if(s&&!trava)for(const k of[-1,1]){const e=pontaP(i,k);c.fillStyle='#fff';c.strokeStyle='#2f6fed';c.lineWidth=3;c.beginPath();c.arc(X(e.x),Y(e.y),9,0,7);c.fill();c.stroke()}}
+  if(i.k==='quadro'||i.k==='inter'){const r=11*u;if(s){c.fillStyle='#2f6fed';c.fillRect(x-r-5,y-r-5,2*r+10,2*r+10)}c.fillStyle=off.has(i.id)?'#7b807c':'#141414';if(i.k==='quadro')c.fillRect(x-r,y-r,2*r,2*r);else{c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+   c.fillStyle=cor(i);c.font='700 '+14*u+'px Barlow,sans-serif';c.fillStyle='#fff';if(i.k==='inter'&&i.areas?.length&&!off.has(i.id)){c.strokeStyle='#ffc23d';c.lineWidth=2.5*u;c.beginPath();c.arc(x,y,r,0,7);c.stroke()}c.fillText(i.k==='quadro'?'Q':'S',x,y+u);rot(i.nome,x,y+21*u,'#fff','#262624c4',12)}}
+ if(o.full)return;
+ const al=!trava&&alca();if(al){const x=X(al.x),y=Y(al.y),R=17,bola=(px,py,cor)=>{c.strokeStyle=cor;c.lineWidth=2.5;c.beginPath();c.moveTo(x,y);c.lineTo(px,py);c.stroke();c.fillStyle=cor;c.beginPath();c.arc(px,py,R,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();c.lineWidth=2.5};
+  if(al.k!=='pt'){const hx=X(al.hx),hy=Y(al.hy);bola(hx,hy,'#2f6fed');c.beginPath();c.arc(hx,hy,7,-.6,4.2);c.stroke();c.fillStyle='#fff';c.beginPath();c.moveTo(hx+11,hy-7);c.lineTo(hx+8.5,hy+1.5);c.lineTo(hx+1.5,hy-3.5);c.fill()}
+  const mx=X(al.mx),my=Y(al.my);bola(mx,my,'#141414');c.beginPath();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(mx,my);c.lineTo(mx+a*10,my+b*10);c.moveTo(mx+a*6+b*4,my+b*6+a*4);c.lineTo(mx+a*10,my+b*10);c.lineTo(mx+a*6-b*4,my+b*6-a*4)}c.stroke()}
+ const tra=(pts,f)=>{linha(pts);c.strokeStyle=f;c.lineWidth=4;c.stroke();for(const q of pts){c.fillStyle='#fff';c.beginPath();c.arc(X(q.x),Y(q.y),6,0,7);c.fill();c.lineWidth=3;c.stroke()}};
+ const si=S.get(sel?.id),RA=[...(si?.k==='inter'&&si.pav===pav?si.areas||[]:[])];if(drag?.t==='a'&&drag.f)RA.push({x:Math.min(drag.q.x,drag.f.x),y:Math.min(drag.q.y,drag.f.y),w:Math.abs(drag.f.x-drag.q.x),h:Math.abs(drag.f.y-drag.q.y)});for(const a of RA){c.beginPath();c.rect(X(a.x),Y(a.y),a.w*z,a.h*z);c.fillStyle='#2f6fed26';c.fill();c.setLineDash([8,6]);c.strokeStyle='#1257e0';c.lineWidth=2.5;c.stroke();c.setLineDash([])}
+ for(const g of guias){c.setLineDash([6,5]);linha([g.a,g.b]);c.strokeStyle='#ff2fa0';c.lineWidth=2;c.stroke();c.setLineDash([]);const d=comp([g.a,g.b]);if(g.m&&d*z>60)rot(br(d*esca())+' m',X((g.a.x+g.b.x)/2),Y((g.a.y+g.b.y)/2),'#fff','#b3006a',12)}
+ if(draft){const l=draft.at(-1);if(hover&&l){c.setLineDash([8,7]);linha([l,hover]);c.strokeStyle='#1257e0';c.lineWidth=3;c.stroke();c.setLineDash([]);rot(br(comp([l,hover])*esca())+' m',X(hover.x),Y(hover.y)-22,'#fff','#141414')}tra(draft,'#1257e0')}
+ if(med)tra(med,'#141414')}
+let raf=0;const sobe=()=>{const o=sel&&S.get(sel.id);if(!o||innerWidth>820||!$('pn').classList.contains('ab'))return;const q=o.pts?em(o.pts,.5):o,v=V[pav],y=(q.y-v.y)*v.z,l=H*.3;if(y>l){v.y+=(y-l)/v.z;pinta()}};const pinta=()=>{raf||=requestAnimationFrame(()=>{raf=0;if(!W||!V[pav])return;cx.setTransform(D,0,0,D,0,0);desenha(cx,pav,V[pav],W,H)})};
+let inteira=true;const cabe=()=>{inteira=true;const P=PLANTA[pav],t=innerWidth<=820?104:62,z=Math.min(W/P.w,(H-t)/P.h)*.98;V[pav]={z,x:P.w/2-W/2/z,y:P.h/2-(H+t)/2/z};pinta()};
+const zoom=(f,x=W/2,y=H/2)=>{inteira=false;const v=V[pav],z=Math.max(.05,Math.min(4,v.z*f));v.x+=x/v.z-x/z;v.y+=y/v.z-y/z;v.z=z;pinta()};
+const ro=new ResizeObserver(()=>{const r=$('pal').getBoundingClientRect();if(!r.width||!r.height)return;const v=V[pav];if(v&&W){v.x+=(W-r.width)/2/v.z;v.y+=(H-r.height)/2/v.z}W=r.width;H=r.height;D=Math.min(2,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;V[pav]&&!inteira?pinta():cabe()});ro.observe($('pal'));
+
+/* ---- toque e mouse ---- */
+const mundo=e=>{const r=cv.getBoundingClientRect(),v=V[pav];return{x:(e.clientX-r.left)/v.z+v.x,y:(e.clientY-r.top)/v.z+v.y}};
+const ajusta=(q,ant)=>{const z=V[pav].z;for(const i of itens())if(i.k==='perf'){const m=perto(i.pts,q.x,q.y);if(m.d*z<9)return{x:m.x,y:m.y}}
+ if(ant&&orto){const a=Math.atan2(q.y-ant.y,q.x-ant.x),p=Math.PI/4,n=Math.round(a/p)*p;if(Math.abs(a-n)<.14){const l=Math.hypot(q.x-ant.x,q.y-ant.y)*Math.cos(a-n);return{x:ant.x+Math.cos(n)*l,y:ant.y+Math.sin(n)*l}}}return q};
+const ar=q=>({x:Math.round(q.x*10)/10,y:Math.round(q.y*10)/10});
+function acha(q,tol){const z=V[pav].z;let m=null,b=tol;for(const i of itens()){if(i.k==='perf'){for(const l of i.lamps){const e=em(i.pts,l.t),d=Math.hypot(e.x-q.x,e.y-q.y)*z-3;if(d<b){b=d;m={id:i.id,l:l.id}}}}else if(i.x!=null){const d=cx3(i.k)?dRet(i,q)*z+(obra(i.k)?i.k==='porta'?7:9:6):Math.hypot(i.x-q.x,i.y-q.y)*z-6;if(d<b){b=d;m={id:i.id}}}}
+ if(!m)for(const i of itens())if(i.k==='perf'){const d=perto(i.pts,q.x,q.y).d*z;if(d<b){b=d;m={id:i.id}}}return m}
+function lampSel(){if(!sel)return null;if(drag?.x)return{o:drag.x,l:drag.x,x:drag.x.x,y:drag.x.y,base:0};const o=drag?.o?.id===sel.id?drag.o:S.get(sel.id);if(!o||o.pav!==pav)return null;
+ if(o.k==='lamp')return{o,l:o,x:o.x,y:o.y,base:0};const l=sel.l&&o.lamps?.find(x=>x.id===sel.l);if(!l)return null;const q=em(o.pts,l.t);return{o,l,x:q.x,y:q.y,base:q.a}}
+function alca(){if(tool!=='sel'||!sel||(drag&&drag.t==='v'))return null;const z=V[pav].z,L=lampSel();let d=52/z,r;
+ if(L)r={...L,k:'lamp',a:L.base+giro(L.l)-Math.PI/2};
+ else{const o=drag?.o?.id===sel.id?drag.o:S.get(sel.id);if(!o||o.pav!==pav||o.k==='config')return null;if(o.k==='perf'){const q=em(o.pts,.5);r={o,x:q.x,y:q.y,k:'perf',a:q.a-Math.PI/2}}else if(cx3(o.k))r={o,x:o.x,y:o.y,base:0,k:'painel',a:giro(o)-Math.PI/2};else r={o,x:o.x,y:o.y,k:'pt',a:-Math.PI/2}}
+ if(r.k==='painel')d=40/z+r.o.prof/2/esca();
+ r.hx=r.x+Math.cos(r.a)*d;r.hy=r.y+Math.sin(r.a)*d;r.mx=r.x-Math.cos(r.a)*d;r.my=r.y-Math.sin(r.a)*d;return r}
+const ehLamp=m=>!!m&&(!!m.l||S.get(m.id)?.k==='lamp');
+const pt=new Map();let ini=null,pinc=null;
+cv.onpointerdown=e=>{cv.focus({preventScroll:true});cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,e);if(pt.size===2){drag=null;ini=null;const[a,b]=[...pt.values()];pinc={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};return}
+ if(pt.size>2)return;ini={x:e.clientX,y:e.clientY,vx:V[pav].x,vy:V[pav].y,mov:false,pan:true};const tol=e.pointerType==='touch'?20:10;
+ if(tool==='area'&&e.button===0){drag={t:'a',q:mundo(e)};ini.pan=false;return}
+ if(tool==='sel'&&!trava&&e.button===0){const q=mundo(e),z=V[pav].z,al=alca(),dist=(x,y)=>Math.hypot(x-q.x,y-q.y)*z;
+  const pega=m=>{const o=S.get(m.id),l=m.l&&o.lamps.find(x=>x.id===m.l);drag={t:m.l?'l':'i',l:m.l,m:{...m},b:o,q,o,c:l?em(o.pts,l.t):null,nid:uid()};ini.pan=false};
+  if(al){const g=al.k==='pt'?1e9:dist(al.hx,al.hy),mv=dist(al.mx,al.my);if(Math.min(g,mv)<tol+12){if(mv<=g){pega(sel);return}
+    drag={t:al.k==='perf'?'R':'r',l:sel.l,b:S.get(sel.id),o:S.get(sel.id),c:al,q};ini.pan=false;return}
+   const s=al.o;if(al.k==='painel'){const k=[-1,1].find(k=>{const e=pontaP(s,k);return dist(e.x,e.y)<tol+6});if(k){drag={t:'e',k,b:s,q,o:s};ini.pan=false;return}}
+   if(al.k==='perf'){const n=s.pts.findIndex(p=>dist(p.x,p.y)<tol+6);if(n>=0){drag={t:'v',n,b:s,q,o:s};ini.pan=false;return}}
+   if(al.k!=='perf'&&al.k!=='painel'&&dist(al.x,al.y)-5<tol){pega(sel);return}}
+ }};
+cv.onpointermove=e=>{if(pt.has(e.pointerId))pt.set(e.pointerId,e);if(pinc&&pt.size===2){const[a,b]=[...pt.values()],r=cv.getBoundingClientRect(),d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x=(a.clientX+b.clientX)/2,y=(a.clientY+b.clientY)/2,v=V[pav];v.x-=(x-pinc.x)/v.z;v.y-=(y-pinc.y)/v.z;zoom(d/(pinc.d||1),x-r.left,y-r.top);pinc={d,x,y};return}
+ const q=mundo(e);if(draft&&e.pointerType!=='touch'){hover=ajusta(q,draft.at(-1));pinta()}
+ if(!ini||!pt.has(e.pointerId))return;const dx=e.clientX-ini.x,dy=e.clientY-ini.y;if(!ini.mov&&Math.hypot(dx,dy)<(e.pointerType==='touch'?9:4))return;ini.mov=true;
+ if(ini.pan){inteira=false;const v=V[pav];v.x=ini.vx-dx/v.z;v.y=ini.vy-dy/v.z}
+ else if(drag?.t==='a')drag.f=q;
+ else if(drag?.t==='e'){const b=drag.b,f=pontaP(b,-drag.k),a=giro(b),c=Math.cos(a)*drag.k,n=Math.sin(a)*drag.k,l=Math.max(.3/esca(),(q.x-f.x)*c+(q.y-f.y)*n);drag.o={...b,...ar({x:f.x+c*l/2,y:f.y+n*l/2}),larg:Math.round(l*esca()*100)/100}}
+ else if(drag?.t==='R'){const g=drag,c=g.c,f=g.b.pts[0],u=g.b.pts.at(-1),t0=Math.atan2(u.y-f.y,u.x-f.x);let t=t0+Math.atan2(q.y-c.y,q.x-c.x)-Math.atan2(g.q.y-c.y,g.q.x-c.x);const n=Math.round(t/(45*RAD))*45*RAD;if(orto&&Math.abs(t-n)<6*RAD)t=n;g.o=viraPerf(g.b,t-t0,c)}
+ else if(drag?.t==='r'){const g=drag,c=g.c;let a=(Math.atan2(q.y-c.y,q.x-c.x)+Math.PI/2)/RAD;if(orto&&Math.abs(a-Math.round(a/45)*45)<6)a=Math.round(a/45)*45;const v=norm(a-c.base/RAD);g.o=g.l?{...g.b,lamps:g.b.lamps.map(l=>l.id===g.l?{...l,rot:v}:l)}:{...g.b,rot:v}}
+ else if(drag){const b=drag.b,mx=q.x-drag.q.x,my=q.y-drag.q.y;if(drag.m)sel=drag.m;
+  if(drag.t==='v')drag.o=movePonta(b,drag.n,ajustaV(b,drag.n,q));
+  else if(drag.t==='l'){const w={x:drag.c.x+mx,y:drag.c.y+my},m=perto(b.pts,w.x,w.y);if(m.d*V[pav].z>45){const g=guia(w,null,drag.l);mostraGuias(g.g);drag.x=avulsa(b,b.lamps.find(l=>l.id===drag.l),g.q,drag.nid);drag.o={...b,lamps:b.lamps.filter(l=>l.id!==drag.l)}}else{const g=guiaTrilho(b,drag.l,m.t,e.pointerType==='touch'?18:12);mostraGuias(g.g);drag.x=null;drag.o={...b,lamps:b.lamps.map(l=>l.id===drag.l?{...l,t:g.t}:l)}}}
+  else if(b.k==='perf')drag.o={...b,pts:b.pts.map(p=>ar({x:p.x+mx,y:p.y+my}))};else{let w={x:b.x+mx,y:b.y+my};if(b.k==='lamp'){const g=guia(w,b.id);w=g.q;mostraGuias(g.g)}drag.o={...b,...ar(w)}}}pinta()};
+// mexe numa ponta ou curva sem tirar as lampadas do lugar; a ponta para na ultima lampada
+const cums=p=>{const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y));return c};
+function movePonta(b,n,q){const P=b.pts,C=cums(P),T=C.at(-1)||1,u=P.length-1,L=b.lamps.map(l=>{const v=l.t*T;let k=1;while(k<u&&v>C[k])k++;return{l,k,ini:v-C[k-1],fim:C[k]-v}});let G=[];
+ if(n===0||n===u){const f=P[n?u-1:1],seg=n?u:1,min=Math.max(.3/esca(),...L.filter(x=>x.k===seg).map(x=>n?x.ini:x.fim));let d=Math.hypot(q.x-f.x,q.y-f.y)||1;const a=Math.atan2(q.y-f.y,q.x-f.x),e={x:Math.cos(a),y:Math.sin(a)},z=V[pav].z;
+  if(orto){let m=null;for(const i of itens())if(i.k==='perf'&&i.id!==b.id)for(const[g,h]of[[i.pts[0],i.pts[1]],[i.pts.at(-1),i.pts.at(-2)]]){if(!paral(Math.atan2(g.y-h.y,g.x-h.x),a))continue;const w={x:g.x-f.x,y:g.y-f.y},s=w.x*e.x+w.y*e.y,pp=Math.abs(w.x*e.y-w.y*e.x)*esca();if(pp<.3||pp>12)continue;const k=Math.abs(s-d)*z;if(k<12&&(!m||k<m.k))m={k,s,g}}if(m&&m.s>=min){d=m.s;G=[{a:m.g,b:{x:f.x+e.x*d,y:f.y+e.y*d}}]}}
+  d=Math.max(d,min);q={x:f.x+e.x*d,y:f.y+e.y*d}}
+ const N=P.map((p,i)=>i===n?ar(q):p),D=cums(N),U=D.at(-1)||1;mostraGuias(G);
+ return{...b,pts:N,lamps:L.map(({l,k,ini,fim})=>{const c=D[k]-D[k-1],v=k===n+1?D[k]-Math.min(fim,c):D[k-1]+Math.min(ini,c);return{...l,t:Math.max(0,Math.min(1,v/U))}})}}
+const ajustaV=(b,i,q)=>{const a=b.pts[i-1]||b.pts[i+1];if(!orto||!a)return q;const g=Math.atan2(q.y-a.y,q.x-a.x),p=Math.PI/4,n=Math.round(g/p)*p,l=Math.hypot(q.x-a.x,q.y-a.y);return Math.abs(g-n)<.07?{x:a.x+Math.cos(n)*l,y:a.y+Math.sin(n)*l}:q};
+const solta=e=>{pt.delete(e.pointerId);if(pinc){if(!pt.size)pinc=null;ini=null;return}const i=ini;ini=null;if(!i)return;
+ if(drag){const g=drag;drag=null;if(g.t==='a'){if(i.mov&&g.f&&e.type!=='pointercancel')fechaArea(g);else pinta();return}if(i.mov){if(g.x)sel={id:g.x.id};muda(g.x?[[g.b.id,g.o],[g.x.id,g.x]]:[[g.b.id,g.o]]);return}if(g.t==='r'||g.t==='R')return}
+ if(i.mov||e.type==='pointercancel'||e.button>0){pinta();return}toque(mundo(e),e.pointerType==='touch'?20:10)};
+cv.onpointerup=cv.onpointercancel=solta;
+cv.ondblclick=()=>{if(draft)conclui()};
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+const prox=(pre,k)=>{let n=0;for(const o of S.values())if(o.k===k&&o.nome?.startsWith(pre)){const m=+o.nome.slice(pre.length);if(m>n)n=m}return pre+String(n+1).padStart(2,'0')},lp=()=>pav==='sup'?'S':'I';
+const ult=()=>{let u={};for(const o of S.values())if(o.k==='perf'&&o.pav===pav)u=o;return{circ:u.circ||'',quadro:u.quadro||'',alt:u.alt||''}};
+const avulsa=(o,l,q,id)=>({id,k:'lamp',pav:o.pav,nome:prox('L'+(o.pav==='sup'?'S':'I')+'-','lamp'),...ar(q),rot:norm(em(o.pts,l.t).a/RAD+(+l.rot||0)),circ:alim(o,l),quadro:o.quadro||'',st:l.st,desde:l.desde||null,hist:l.hist||[],tipo:l.tipo||'',w:l.w||'',obs:l.obs||''});
+const vizinho=o=>{let b=null;for(const i of itens(o.pav))if(i.k==='perf'){const m=perto(i.pts,o.x,o.y);if(!b||m.d<b.m.d)b={i,m}}return b&&b.m.d*esca()<3?b:null};
+let trava=false;try{trava=localStorage.getItem('mapa-trava')==='1'}catch{}if(!ED)trava=true;
+let guias=[],guiaT=0;const mostraGuias=g=>{guias=g;clearTimeout(guiaT);guiaT=setTimeout(()=>{guias=[];pinta()},1800)};
+const obra=k=>k==='parede'||k==='porta',cx3=k=>k==='painel'||obra(k);
+const loc=(o,q)=>{const a=-giro(o),x=q.x-o.x,y=q.y-o.y;return{x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a)}};
+const dRet=(o,q)=>{const l=loc(o,q);return Math.hypot(Math.max(0,Math.abs(l.x)-o.larg/2/esca()),Math.max(0,Math.abs(l.y)-o.prof/2/esca()))};
+const pontaP=(o,k)=>{const a=giro(o),d=k*o.larg/2/esca();return{x:o.x+Math.cos(a)*d,y:o.y+Math.sin(a)*d}};
+const portas=(o,n)=>edita(o,{portas:Array.from({length:Math.max(1,Math.min(40,n))},(_,i)=>o.portas[i]||{nome:''})});
+const poses=(id,lid)=>{const r=[];for(const o of itens()){if(o.k==='lamp'&&o.id!==id)r.push({x:o.x,y:o.y,a:giro(o)});else if(o.k==='perf')for(const l of o.lamps)if(l.id!==lid){const q=em(o.pts,l.t);r.push({x:q.x,y:q.y,a:q.a+giro(l)})}}return r};
+// encosta o ponto na linha das lampadas vizinhas e, na mesma linha, repete o espaco entre elas
+function guia(q,id,lid,tol=12){const z=V[pav].z,G=[];if(!orto)return{q,g:G};const R=poses(id,lid),C=[];
+ for(const f of R)for(const k of[0,1]){const a=f.a+k*Math.PI/2,u={x:Math.cos(a),y:Math.sin(a)},w={x:q.x-f.x,y:q.y-f.y},al=w.x*u.x+w.y*u.y,d=Math.abs(w.x*u.y-w.y*u.x)*z;if(d<tol&&Math.abs(al)*esca()<12)C.push({f,u,al,p:d+Math.abs(al)*esca()*.25})}
+ if(!C.length)return{q,g:G};C.sort((a,b)=>a.p-b.p);const c=C[0],u=c.u;let n={x:c.f.x+u.x*c.al,y:c.f.y+u.y*c.al},rot=c.f.a;
+ const na=R.map(f=>({f,s:(f.x-c.f.x)*u.x+(f.y-c.f.y)*u.y,d:Math.abs((f.x-c.f.x)*u.y-(f.y-c.f.y)*u.x)})).filter(x=>x.d<3).sort((a,b)=>a.s-b.s);
+ let b=null;for(let i=1;i<na.length;i++){const p=na[i].s-na[i-1].s;if(p*z<10)continue;for(const t of[na[i].s+p,na[i-1].s-p,(na[i].s+na[i-1].s)/2]){const d=Math.abs(t-c.al)*z;if(d<tol&&(!b||d<b.d)&&!na.some(x=>Math.abs(x.s-t)*z<6))b={d,t}}}
+ const c2=C.find(k=>Math.abs(k.u.x*u.y-k.u.y*u.x)>.5);
+ if(b)n={x:c.f.x+u.x*b.t,y:c.f.y+u.y*b.t};
+ else if(c2){const v=c2.u,D=u.x*v.y-u.y*v.x,t=((c2.f.x-n.x)*v.y-(c2.f.y-n.y)*v.x)/D;n={x:n.x+u.x*t,y:n.y+u.y*t};G.push({a:c2.f,b:n})}
+ const sn=(n.x-c.f.x)*u.x+(n.y-c.f.y)*u.y,pr=na.reduce((m,x)=>Math.abs(x.s-sn)<Math.abs(m.s-sn)?x:m,na[0]);G.unshift({a:pr.f,b:n,m:1});return{q:n,g:G,rot:rot/RAD}}
+// lampada presa: corre no trilho e encosta na altura das lampadas dos perfilados paralelos, ou repete o espaco do proprio trilho
+const paral=(a,b)=>Math.abs(Math.sin(a-b))<.14;
+function guiaTrilho(o,lid,t,tol=14){const G=[];if(!orto)return{t,g:G};const T=comp(o.pts)||1,q=em(o.pts,t),u={x:Math.cos(q.a),y:Math.sin(q.a)},z=V[pav].z;let b=null;
+ const ve=(f,a,peso)=>{const w={x:f.x-q.x,y:f.y-q.y},d=w.x*u.x+w.y*u.y,pp=Math.abs(w.x*u.y-w.y*u.x)*esca();if(!paral(a,q.a)||pp<.3||pp>12||Math.abs(d)*z>tol)return;const n=t+d/T;if(n<0||n>1)return;const p=Math.abs(d)*z+pp*.3;if(!b||p<b.p)b={p,t:n,f}};
+ for(const i of itens()){if(i.k==='perf'&&i.id!==o.id)for(const l of i.lamps){const e=em(i.pts,l.t);ve(e,e.a)}else if(i.k==='lamp'){const g=giro(i);ve(i,paral(g,q.a)?g:g+Math.PI/2)}}
+ const S0=o.lamps.filter(l=>l.id!==lid).map(l=>l.t).sort((x,y)=>x-y);if(!b)for(let i=1;i<S0.length;i++){const p=S0[i]-S0[i-1];for(const n of[S0[i]+p,S0[i-1]-p,(S0[i]+S0[i-1])/2]){const d=Math.abs(n-t)*T*z;if(n>=0&&n<=1&&d<tol&&p*T*z>10&&(!b||d<b.p)&&S0.every(x=>Math.abs(x-n)*T*z>6))b={p:d,t:n,f:em(o.pts,S0.reduce((m,x)=>Math.abs(x-n)<Math.abs(m-n)?x:m))}}}
+ if(!b)return{t,g:G};G.push({a:b.f,b:em(o.pts,b.t),m:1});return{t:b.t,g:G}}
+// acerta as lampadas dos perfilados paralelos pela posicao das deste
+function alinhaViz(o,l){const R=(l?[l]:o.lamps).map(x=>em(o.pts,x.t)),L=[...o.lamps].map(x=>x.t).sort((a,b)=>a-b),T=comp(o.pts);let lim=1.5/esca();for(let i=1;i<L.length;i++)lim=Math.min(lim,(L[i]-L[i-1])*T*.45);const M=[];let n=0;
+ for(const i of itens())if(i.k==='perf'&&i.id!==o.id&&i.lamps.length){const Ti=comp(i.pts)||1,novo=new Map();for(const f of R){let b=null;for(const x of i.lamps){if(novo.has(x.id))continue;const e=em(i.pts,x.t);if(!paral(e.a,f.a))continue;const u={x:Math.cos(f.a),y:Math.sin(f.a)},w={x:e.x-f.x,y:e.y-f.y},d=w.x*u.x+w.y*u.y,pp=Math.abs(w.x*u.y-w.y*u.x)*esca();if(pp<.3||pp>12||Math.abs(d)>lim)continue;const t=x.t-d/Math.cos(e.a-f.a)/Ti;if(t>=0&&t<=1&&(!b||Math.abs(d)<b.d))b={d:Math.abs(d),x,t}}if(b){novo.set(b.x.id,b.t);if(b.d>.5)n++}}
+  if([...novo].some(([id,t])=>Math.abs(t-i.lamps.find(x=>x.id===id).t)*Ti>.5))M.push([i.id,{...i,lamps:i.lamps.map(x=>novo.has(x.id)?{...x,t:novo.get(x.id)}:x)}])}return{M,n}}
+// fileira formada por lampadas soltas que ja estao perto da mesma linha
+function fila(o){const L=itens().filter(x=>x.k==='lamp'),lim=1.5/esca(),salto=9/esca();let best=[];for(const k of[0,1]){const a=giro(o)+k*Math.PI/2,u={x:Math.cos(a),y:Math.sin(a)};const P=L.map(x=>({x,s:(x.x-o.x)*u.x+(x.y-o.y)*u.y,d:Math.abs((x.x-o.x)*u.y-(x.y-o.y)*u.x)})).filter(x=>x.d<lim).sort((a,b)=>a.s-b.s);let i=P.findIndex(x=>x.x.id===o.id),e=i,f=i;while(e>0&&P[e].s-P[e-1].s<salto)e--;while(f<P.length-1&&P[f+1].s-P[f].s<salto)f++;const g=P.slice(e,f+1).map(x=>({...x,u}));if(g.length>best.length)best=g}return best}
+const lugar=(o,n,i)=>o.forro?(n>1?i/(n-1):.5):(i+.5)/n;
+const igual=o=>{const T=comp(o.pts)*esca(),n=o.lamps.length;return[...o.lamps].sort((a,b)=>a.t-b.t).every((l,i)=>Math.abs(l.t-lugar(o,n,i))*T<.2)};
+function passo(o,d){if(igual(o)){quant(o,o.lamps.length+d);return}const u=o.lamps.reduce((a,b)=>b.n>a.n?b:a);if(d<0){edita(o,{lamps:o.lamps.filter(l=>l!==u)});return}sel={id:o.id,l:u.id};outra();sel={id:o.id};tudo()}
+function quant(o,n,x={}){n=Math.max(0,Math.min(200,n));const a=[...o.lamps].sort((p,q)=>p.n-q.n),m=a[0]||{};edita(o,{lamps:Array.from({length:n},(_,i)=>({...(a[i]||{}),id:a[i]?.id||uid(),n:i+1,t:lugar(o,n,i),rot:+(a[i]||m).rot||0,st:a[i]?.st||'ok',tipo:a[i]?.tipo||m.tipo||'',w:a[i]?.w||m.w||'',obs:a[i]?.obs||'',...x}))})}
+const viraPerf=(o,a,c)=>{const k=Math.cos(a),n=Math.sin(a);return{...o,pts:o.pts.map(p=>ar({x:c.x+(p.x-c.x)*k-(p.y-c.y)*n,y:c.y+(p.x-c.x)*n+(p.y-c.y)*k}))}};
+const gira=g=>{const s=lampSel();if(s){mlamp({rot:norm((+s.l.rot||0)+g)});return}const o=sel&&S.get(sel.id);if(o?.k==='perf')muda([[o.id,viraPerf(o,g*RAD,em(o.pts,.5))]]);if(cx3(o?.k))edita(o,{rot:norm((+o.rot||0)+g)})};
+const mostra=q=>{const v=V[pav],x=(q.x-v.x)*v.z,y=(q.y-v.y)*v.z;if(x<70||x>W-70)v.x=q.x-W/2/v.z;if(y<150||y>H-90)v.y=q.y-H/2/v.z};
+let aviso='',avT=0;let semDesf=false;const avisa=(t,sd)=>{aviso=t;semDesf=!!sd;clearTimeout(avT);avT=setTimeout(()=>{aviso='';tudo(true)},8000);tudo()};
+const editaD=id=>{if(trava){usa('sel');sel={id};tudo();$('pn').classList.add('ab');return}usa('liga');dj=id;sel={id};tudo()};
+const origem=new Map(); // lampada solta -> de qual ela foi copiada, para repetir o mesmo passo
+function outra(){const s=lampSel();if(!s)return;const id=uid();
+ if(s.o.k==='lamp'){const de=S.get(origem.get(s.o.id)),a=giro(s.o),p=2.4/esca(),v=de&&de.k==='lamp'?{x:s.x-de.x,y:s.y-de.y}:{x:Math.cos(a)*p,y:Math.sin(a)*p},P=PLANTA[pav];let q={x:s.x+v.x,y:s.y+v.y};if(q.x<0||q.y<0||q.x>P.w||q.y>P.h)q={x:s.x-v.x,y:s.y-v.y};
+  origem.set(id,s.o.id);sel={id};mostra(q);muda([[id,{...s.o,id,nome:prox('L'+lp()+'-','lamp'),...ar(q),...novaL}]]);return}
+ const L=s.o.lamps,T=comp(s.o.pts)||1,viz=L.filter(x=>x!==s.l).sort((a,b)=>Math.abs(a.t-s.l.t)-Math.abs(b.t-s.l.t))[0],p=viz?s.l.t-viz.t:Math.min(.5,2.4/esca()/T),livre=t=>t>=0&&t<=1&&L.every(x=>Math.abs(x.t-t)*T*esca()>.6);
+ let t=[s.l.t+p,s.l.t-p].find(livre);if(t==null){const g=[0,...L.map(x=>x.t).sort((a,b)=>a-b),1];let m=0;for(let i=1;i<g.length;i++)if(g[i]-g[i-1]>m){m=g[i]-g[i-1];t=(g[i]+g[i-1])/2}}
+ if(!viz){const g=guiaTrilho(s.o,null,t,1.2/esca()*V[pav].z);t=g.t;mostraGuias(g.g)}
+ sel={id:s.o.id,l:id};mostra(em(s.o.pts,t));edita(s.o,{lamps:[...L,{...s.l,id,n:Math.max(0,...L.map(x=>x.n))+1,t,...novaL}]})}
+const anda=(dx,dy)=>{const s=lampSel(),p=.05/esca();if(!s){const o=S.get(sel?.id);if(o?.x!=null)edita(o,ar({x:o.x+dx*p,y:o.y+dy*p}));return}if(s.o.k==='lamp')edita(s.o,ar({x:s.x+dx*p,y:s.y+dy*p}));else mlamp({t:Math.max(0,Math.min(1,s.l.t+(dx*Math.cos(s.base)+dy*Math.sin(s.base))*p/(comp(s.o.pts)||1)))})};
+function toque(q,tol){
+ if(tool==='liga'){const m=acha(q,tol+6);if(m)atribui(S.get(m.id));return}
+ if(tool==='lamp'){const m=acha(q,Math.min(tol,14));if(ehLamp(m)){usa('sel');sel=m;tudo();return}}
+ if(tool==='sel'){sel=acha(q,tol);tudo();if(sel&&innerWidth>820){$('pn').classList.add('ab');sobe()}return}
+ if(tool==='perf'){draft||=[];const l=draft.at(-1);if(l&&Math.hypot(l.x-q.x,l.y-q.y)*V[pav].z<tol){if(draft.length>1)conclui();return}draft.push(ar(ajusta(q,l)));dica();pinta();return}
+ if(tool==='porta'){let w=null;for(const i of itens())if(i.k==='parede'){const l=loc(i,q),d=Math.abs(l.y)*V[pav].z;if(Math.abs(l.x)<i.larg/2/esca()&&d<tol+8&&(!w||d<w.d))w={d,i,x:l.x}}let u=null;for(const o of itens())if(o.k==='porta')u=o;let g=u?.rot||0,e=u?.prof||.12;if(w){const a=giro(w.i);q={x:w.i.x+Math.cos(a)*w.x,y:w.i.y+Math.sin(a)*w.x};g=w.i.rot;e=w.i.prof}
+  const n=novo('porta','Porta '+lp()+'-',q,{rot:g,larg:u?.larg||.9,prof:e,inv:false});tool='sel';sel={id:n[0]};muda([n]);return}
+ if(tool==='painel'||tool==='parede'){draft||=[];const l=draft[0];if(!l){draft.push(ar(q));dica();pinta();return}let a=Math.atan2(q.y-l.y,q.x-l.x),d=Math.hypot(q.x-l.x,q.y-l.y);if(d*V[pav].z<tol)return;const g=Math.round(a/(45*RAD))*45*RAD;if(orto&&Math.abs(a-g)<.2){d*=Math.cos(a-g);a=g}
+  if(tool==='parede'){let u=null;for(const o of itens())if(o.k==='parede')u=o;const w=novo('parede','Parede '+lp()+'-',{x:l.x+Math.cos(a)*d/2,y:l.y+Math.sin(a)*d/2},{rot:norm(a/RAD),larg:Math.round(d*esca()*100)/100,prof:u?.prof||.12});draft=hover=null;tool='sel';sel={id:w[0]};muda([w]);return}
+  const m=d*esca(),n=novo('painel','PE'+lp()+'-',{x:l.x+Math.cos(a)*d/2,y:l.y+Math.sin(a)*d/2},{rot:norm(a/RAD),larg:Math.round(m*100)/100,prof:.6,portas:Array.from({length:Math.max(1,Math.min(40,Math.round(m/.8)))},()=>({nome:''}))});if(Math.abs(n[1].rot)>90)n[1].rot=norm(n[1].rot+180);
+  draft=hover=null;tool='sel';sel={id:n[0]};muda([n]);return}
+ if(tool==='fila'){draft||=[];const l=draft[0];if(l&&Math.hypot(l.x-q.x,l.y-q.y)*V[pav].z<tol)return;if(l)draft.push(ar(ajusta(q,l)));else{const g=guia(q,null,null,Math.max(16,tol));mostraGuias(g.g);draft.push(ar(g.q))}if(draft.length>1)conclui();else{dica();pinta()}return}
+ if(tool==='med'){if(!med||med.length>1)med=[];med.push(ar(med[0]&&orto?ajusta(q,med[0]):q));dica();pinta();return}
+ if(tool==='lamp'){let b=null;for(const i of itens())if(i.k==='perf'){const m=perto(i.pts,q.x,q.y);if(m.d*V[pav].z<tol+10&&(!b||m.d<b.m.d))b={i,m}}
+  if(b){const L=b.i.lamps,u=L.at(-1)||{},gt=guiaTrilho(b.i,null,b.m.t,Math.max(18,tol)),l={id:uid(),n:Math.max(0,...L.map(x=>x.n))+1,t:gt.t,st:'ok',tipo:u.tipo||'',w:u.w||'',rot:+u.rot||0,obs:''};mostraGuias(gt.g);tool='sel';sel={id:b.i.id,l:l.id};edita(b.i,{lamps:[...L,l]})}
+  else{let u={};for(const o of itens())if(o.k==='lamp')u=o;const g=guia(q,null,null,Math.max(16,tol)),n=novo('lamp','L'+lp()+'-',g.q,{st:'ok',tipo:u.tipo||'',w:u.w||'',rot:norm(g.rot??(+u.rot||0))});mostraGuias(g.g);tool='sel';sel={id:n[0]};muda([n])}return}
+ const n=tool==='quadro'?novo('quadro','QL'+lp()+'-',q):novo('inter','INT'+lp()+'-',q);muda([n]);if(tool==='inter')iniArea(n[0]);else{usa('sel');sel={id:n[0]};tudo()}}
+const novo=(k,pre,q,x={})=>{const id=uid();return[id,{id,k,pav,nome:prox(pre,k),...ar(q),circ:'',quadro:'',obs:'',...x}]};
+function conclui(){const forro=tool==='fila';const p=(draft||[]).filter((q,i,a)=>!i||Math.hypot(q.x-a[i-1].x,q.y-a[i-1].y)>2);draft=hover=null;if(p.length>1){const id=uid();tool='sel';sel={id};muda([[id,{id,k:'perf',pav,nome:prox((forro?'F':'P')+lp()+'-','perf'),pts:p,...ult(),obs:'',forro,lamps:forro?Array.from({length:Math.max(2,Math.round(comp(p)*esca()/2.4)+1)},(_,i,n=Math.max(2,Math.round(comp(p)*esca()/2.4)+1))=>({id:uid(),n:i+1,t:i/(n-1),rot:0,st:'ok',tipo:'',w:'',obs:''})):[]}]])}dica();tudo()}
+
+/* ---- barra e dicas ---- */
+const F=[['sel','Selecionar','V','<path d="M5 3l14 9-6 1.5L10 20z"/>'],['perf','Perfilado','P','<path d="M3 18L10 7h11"/><circle cx="3.5" cy="18" r="1.5"/><circle cx="20.5" cy="7" r="1.5"/>'],['lamp','Lâmpada','L','<rect x="2" y="9" width="20" height="6" rx="1"/>'],['fila','Fileira no forro','F','<path d="M2 12h5M9.5 12h5M17 12h5" stroke-width="5"/>'],['quadro','Quadro','Q','<rect x="4" y="4" width="16" height="16"/><path d="M4 4l16 16M20 4L4 20"/>'],['painel','Painel elétrico','E','<rect x="2" y="5" width="20" height="14"/><path d="M8.700 5v14M15.300 5v14M6.500 11v3M13 11v3M19.500 11v3"/>'],['parede','Parede','A','<path d="M2 9h20M2 15h20M2 9v6M22 9v6"/>'],['porta','Porta','O','<path d="M2 20h4M20 20h2M6 20L16 7M16 7a17 17 0 0 1 4 13"/>'],['inter','Interruptor','I','<circle cx="6" cy="17" r="2"/><path d="M7.500 15.500L18 6"/>'],['med','Medir','M','<path d="M3 16L16 3l5 5L8 21z"/><path d="M8 11l2 2M12 7l2 2"/>']];
+$('tb').innerHTML=F.map(f=>`<button id="t-${f[0]}" title="${f[1]} (${f[2]})"><svg viewBox="0 0 24 24" aria-hidden="true">${f[3]}</svg>${f[1]}</button>`).join('')+'<button id="t-orto" title="Prende linhas e giros em 0°, 45° e 90° e alinha lâmpadas com as vizinhas">Alinhar</button>';
+function usa(t){if(draft?.length>1&&t!=='perf'&&tool==='perf')conclui();aviso='';draft=med=hover=null;tool=t;if(t!=='sel'){sel=null;$('pn').classList.remove('ab')}dica();tudo()}
+F.forEach(f=>$('t-'+f[0]).onclick=()=>usa(f[0]));$('t-orto').onclick=()=>{orto=!orto;tudo()};
+function dica(){const d=$('dica'),b=(i,t,c='')=>`<button id="${i}" class="${c}">${t}</button>`;let h='';
+ if(tool==='perf')h=draft?.length?`<span>${draft.length} ponto${draft.length>1?'s':''}, ${br(comp(draft)*esca())} m</span>${b('dv','Voltar ponto')}${b('dc','Cancelar')}${draft.length>1?b('do','Concluir','pri'):''}`:'<span>Toque no início do perfilado e em cada curva até o fim. Arraste para mover a planta.</span>';
+ if(tool==='area'&&S.get(alvoA)){const d=S.get(alvoA);h=`<span><b>${esc(d.nome)}</b>: arraste um retângulo sobre a área que ele ${d.k==='inter'?'acende':'desliga'}. Dois dedos movem a planta.</span>${b('ga','Cancelar')}`}
+ if(tool==='liga'&&S.get(dj)){const d=S.get(dj),n=lista().filter(x=>alim(x.o,x.l)===d.nome).length;h=`<span><b>${esc(d.nome)}</b> desliga ${n} lâmp. Toque no que é dele, ou marque uma área.</span>${b('gr','Marcar área')}${innerWidth<=820?b('gd','Dados'):''}${b('gx','Excluir','per')}${b('gp','Pronto','pri')}`}
+ if(tool==='fila')h=draft?`<span>Agora toque onde fica a <b>última</b> lâmpada da fileira.</span>${b('dc','Cancelar')}`:'<span>Lâmpadas direto no forro: toque na <b>primeira</b> da fileira e depois na última.</span>';
+ if(tool==='lamp')h='<span>Toque onde vai a lâmpada. Em cima de um perfilado, ela já fica presa nele.</span>';
+const al=alca(),o=al?.o;
+ if(al&&trava){const l=al.k==='lamp'&&al.l,n=l&&o.k==='perf'?o.nome+'/'+nn(l.n):o.nome;h=`<span class="nm"><b>${esc(n)}</b></span>${l&&MA?(l=>l.st==='desativada'?b('dt','Reativar','pri'):b('df',l.st==='ok'?'Com defeito':recente(l)?'Está funcionando':'Registrar troca',l.st==='ok'?'':'pri')+b('dt','Desativar'))(l):''}${o.k==='inter'&&o.areas?.length?b('gv',off.has(o.id)?'Acender área':'Apagar área','pri'):''}${innerWidth<=820?b('gd','Dados'):''}${b('gp','Pronto')}`}
+ else if(al&&o.k==='inter'){const t=o.areas?.length,n=doInter(o).length;h=`<span class="nm"><b>${esc(o.nome)}</b>${t?` ${n} lâmp.`:''}</span>${t?b('gv',off.has(o.id)?'Acender área':'Apagar área','pri'):''}${b('gr',t?'+ Área':'Marcar área',t?'':'pri')}${t?b('gz','Limpar área'):''}${innerWidth<=820?b('gd','Dados'):''}${b('gx','Excluir','per')}${b('gp','Pronto')}`}
+ else if(al){const n=al.k==='lamp'&&o.k==='perf'?o.nome+'/'+nn(al.l.n):o.nome;h=`<span class="nm"><b>${esc(n)}</b></span>`+(al.k==='perf'?b('qm','−')+`<span class="qt">${o.lamps.length} lâmp.</span>`+b('qp','+'):'')+(o.k==='painel'?b('qm','−')+`<span class="qt">${o.portas.length} porta${o.portas.length>1?'s':''}</span>`+b('qp','+'):'')+(al.k==='lamp'?(l=>l.st==='desativada'?b('dt','Reativar','pri'):b('df',l.st==='ok'?'Com defeito':recente(l)?'Está funcionando':'Registrar troca',l.st==='ok'?'':'pri')+b('dt','Desativar'))(al.l)+(innerWidth>820?b('g1','↺ 15°')+b('g2','↻ 15°'):''):'')+(al.k==='pt'?'':b('g3',innerWidth<=820&&al.k==='lamp'?'90°':'Girar 90°'))+(o.k==='perf'&&alinhaViz(o,al.k==='lamp'?al.l:null).M.length?b('av2','Alinhar vizinhas'):'')+(al.k==='lamp'?b('mais','+ Outra')+(o.k==='lamp'&&fila(o).length>1?b('fl','Alinhar fileira'):''):al.k==='perf'?b('mais','Copiar'):o.k==='painel'?b('g4','Virar frente')+b('mais','Copiar'):o.k==='porta'?b('g4','Virar lado')+b('iv','Inverter')+b('mais','Copiar'):o.k==='parede'?b('mais','Copiar'):'')+(innerWidth<=820?b('gd','Dados'):'')+b('gx','Excluir','per')+b('gp','Pronto')}
+ else if(tool==='sel'&&aviso)h=`<span>${esc(aviso)}</span>${semDesf?'':b('av','Desfazer')}`;
+ if(tool==='parede')h=draft?`<span>Agora toque na <b>outra ponta</b> da parede.</span>${b('dc','Cancelar')}`:'<span>Toque numa ponta da parede e depois na outra.</span>';
+ if(tool==='porta')h='<span>Toque na parede, no lugar da porta.</span>';
+ if(tool==='painel')h=draft?`<span>Agora toque na <b>outra ponta</b> do conjunto.</span>${b('dc','Cancelar')}`:'<span>Painéis de piso: toque numa ponta do conjunto e depois na outra.</span>';
+ if(tool==='quadro'||tool==='inter')h=`<span>Toque no local para marcar.${tool==='inter'?' Depois você escolhe a área que ele acende.':''}</span>`;
+ if(tool==='med')h=med?.length>1?`<span>≈ ${br(comp(med)*esca(),2)} m. Medida real, se quiser corrigir a escala:</span><input id="mr" inputmode="decimal" aria-label="Medida real em metros">${b('mo','Corrigir','pri')}`:'<span>Toque em dois pontos para medir.</span>';
+ d.innerHTML=h;d.hidden=!h;
+if($('dt'))$('dt').onclick=()=>{const l=lampSel().l;mlamp(comSt(l,l.st==='desativada'?'ok':'desativada'))};if($('df'))$('df').onclick=()=>{const s=lampSel(),l=s.l;if(l.st==='ok'){mlamp(comSt(l,'queimada'));avisa('Defeito marcado. A equipe é avisada no PCM.');return}if(!recente(l)){registra();return}mlamp(comSt(l,'ok'));sel=null;$('pn').classList.remove('ab');avisa('A lâmpada voltou a funcionar.')};
+ if($('qm')){const P=al.k==='painel',t=P?'porta':'lâmpada',f=d=>()=>{const o=S.get(sel.id);P?portas(o,o.portas.length+d):passo(o,d)};$('qm').ariaLabel='Menos uma '+t;$('qp').ariaLabel='Mais uma '+t;$('qm').onclick=f(-1);$('qp').onclick=f(1)}if($('iv'))$('iv').onclick=()=>{const o=S.get(sel.id);edita(o,{inv:!o.inv})};if($('g4'))$('g4').onclick=()=>gira(180);if($('av2'))$('av2').onclick=()=>{const o=S.get(sel.id),v=alinhaViz(o,sel.l?o.lamps.find(x=>x.id===sel.l):null);muda(v.M);avisa(v.n+(v.n===1?' lâmpada alinhada.':' lâmpadas alinhadas.'))};if($('fl'))$('fl').onclick=()=>{const a=S.get(sel.id),f=fila(a);muda(f.map(({x,s,u})=>[x.id,{...x,...ar({x:a.x+u.x*s,y:a.y+u.y*s}),rot:+a.rot||0}]));avisa(f.length+' lâmpadas alinhadas.')};
+ if($('ga'))$('ga').onclick=()=>{const o=S.get(alvoA);o?.k==='disj'?editaD(o.id):usa('sel')};if($('gr'))$('gr').onclick=()=>iniArea(sel?.id||dj);if($('gz'))$('gz').onclick=()=>{off.delete(sel.id);niv.delete(sel.id);edita(S.get(sel.id),{areas:[]})};if($('gv'))$('gv').onclick=()=>{vira(sel.id);tudo()};
+ if($('g3')){$('g3').ariaLabel='Girar 90 graus';$('g3').onclick=()=>gira(90)};if($('g1')){$('g1').ariaLabel='Girar 15 graus para a esquerda';$('g2').ariaLabel='Girar 15 graus para a direita';$('g1').onclick=()=>gira(-15);$('g2').onclick=()=>gira(15);}if($('mais'))$('mais').onclick=()=>al.k==='lamp'?outra():cx3(o.k)?A.dupP():A.dup();if($('gx'))$('gx').onclick=()=>A.exclui();if($('gp'))$('gp').onclick=()=>{if(tool==='liga')tool='sel';sel=null;$('pn').classList.remove('ab');tudo()};if($('av'))$('av').onclick=()=>{aviso='';$('undo').click()};if($('gd'))$('gd').onclick=()=>{$('pn').classList.add('ab');sobe()};
+ if($('dv'))$('dv').onclick=()=>{draft.pop();if(!draft.length)draft=null;hover=null;dica();pinta()};if($('dc'))$('dc').onclick=()=>{draft=hover=null;dica();pinta()};if($('do'))$('do').onclick=conclui;
+ if($('mo'))$('mo').onclick=()=>{const m=parseFloat($('mr').value.replace(',','.'));if(m>0){muda([['config',{id:'config',k:'config',mpp:m/comp(med)}]]);dica()}}}
+
+/* ---- painel ---- */
+const campo=(k,t,v,x='')=>`<label>${t}<input id="f-${k}" data-k="${k}" value="${esc(v)}" ${x}></label>`;
+const fech='<button class="so" data-a="fecha">Fechar</button>';
+const sts=v=>`<div class="sts">${Object.entries(ST).map(([k,t])=>`<button class="${k}" data-st="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>`;
+const lista=p=>{const r=[];for(const o of S.values())if(!p||o.pav===p){if(o.k==='perf')o.lamps.forEach(l=>r.push({o,l,tag:o.nome+'/'+nn(l.n)}));else if(o.k==='lamp')r.push({o,l:o,tag:o.nome})}return r};
+const metros=p=>[...S.values()].reduce((s,o)=>s+(o.k==='perf'&&!o.forro&&(!p||o.pav===p)?comp(o.pts):0),0)*esca();
+function painel(){const p=$('pn'),o=sel&&S.get(sel.id);if(sel&&!o)sel=null;let h=fech;
+ const l=o?.k==='perf'&&sel.l?o.lamps.find(x=>x.id===sel.l):o?.k==='lamp'?o:null;
+ if(l){const t=o.k==='perf'?o.nome+'/'+nn(l.n):o.nome;h+=`<h2>Lâmpada ${esc(t)}</h2><p>${PAV[o.pav]}${alim(o,l)?', circuito '+esc(alim(o,l)):''}</p>${sts(l.st)}${MA?'<div class="ac"><button data-a="registra">Registrar troca</button></div>':''}${ruim(l.st)?`<label>Com defeito desde<input type="datetime-local" id="f-desde" data-k="desde" value="${campoD(l.desde)}" max="${campoD(Date.now())}"></label><p>${l.desde?'Há '+dur(Date.now()-l.desde)+'.':'Sem data. Informe quando ela parou.'}</p>`:''}${l.hist?.length?'<h3>Trocas desta lâmpada</h3>'+[...l.hist].reverse().slice(0,5).map(x=>`<p>${x.st==='ok'?`Trocada em ${dataC(+x.ate)}, sem defeito marcado.`:`${esc(ST[x.st]||'')}, trocada em ${dataC(+x.ate)}. Ficou ${dur(x.ate-x.de)} com defeito.`}</p>`).join(''):''}${o.k==='lamp'?campo('nome','Nome',o.nome):''}<div class="duo">${campo('tipo','Tipo',l.tipo,'list="tipos"')}${campo('w','Potência (W)',l.w,'inputmode="numeric"')}</div>${o.k==='lamp'?`<div class="duo">${campo('circ','Circuito',o.circ)}${campo('quadro','Quadro',o.quadro,'list="quads"')}</div>`:''}${o.k==='perf'?campo('circ','Circuito (vazio: igual ao '+(o.forro?'da fileira':'do perfilado')+')',l.circ||''):''}${campo('rot','Giro (graus)',+l.rot||0,'type="number" step="5"')}${campo('obs','Observação',l.obs)}<div class="ac">${o.k==='perf'?(o.forro?'<button data-a="pai">Ver fileira</button>':'<button data-a="pai">Ver perfilado</button>')+'<button data-a="solta">Soltar</button>':vizinho(o)?`<button data-a="prende">Prender no ${esc(vizinho(o).i.nome)}</button>`:''}<button class="per" data-a="exclui">Excluir lâmpada</button></div>`}
+ else if(o?.k==='perf'){const m=comp(o.pts)*esca(),n=o.lamps.length,u=o.lamps[0]||{};h+=`<h2>${o.forro?'Fileira':'Perfilado'} ${esc(o.nome)}</h2><p>${PAV[o.pav]}${o.forro?', direto no forro':''}, ≈ ${br(m)} m, ${n} lâmpada${n===1?'':'s'}${n>1?`, uma a cada ≈ ${br(m/(o.forro?n-1:n))} m`:''}</p>
+ <h3>Lâmpadas</h3><div class="duo"><label>Quantidade<input id="qtd" type="number" min="0" max="200" inputmode="numeric" value="${n||''}"></label><button class="pri" data-a="dist">Distribuir igual</button></div>
+ <div class="duo">${campo('ltipo','Tipo (todas)',u.tipo,'list="tipos"')}${campo('lw','Potência (W)',u.w,'inputmode="numeric"')}</div>
+ ${n?`<h3>Toque para abrir</h3><div class="lamps">${[...o.lamps].sort((a,b)=>a.t-b.t).map(x=>`<button class="${esc(x.st)}" data-l="${esc(x.id)}">${nn(x.n)}</button>`).join('')}</div>`:''}
+ <h3>Dados</h3>${campo('nome','Nome',o.nome)}<div class="duo">${campo('circ','Circuito',o.circ)}${campo('quadro','Quadro',o.quadro,'list="quads"')}</div>${campo('alt','Altura (m)',o.alt,'inputmode="decimal"')}${campo('obs','Observação',o.obs)}
+ <div class="ac"><button data-a="dup">Duplicar</button>${n?'<button data-a="vira">Girar todas 90°</button>':''}${n>1?'<button data-a="num">Numerar na ordem</button>':''}<button class="per" data-a="exclui">Excluir</button></div>`}
+ else if(o?.k==='disj'){const T=lista(),mine=T.filter(x=>alim(x.o,x.l)===o.nome),w=mine.reduce((a,x)=>a+(parseFloat(String(x.l.w).replace(',','.'))||0),0),C=[...S.values()].filter(x=>x.k==='perf'||x.k==='lamp').sort((a,b)=>a.pav===b.pav?a.nome.localeCompare(b.nome,'pt',{numeric:true}):a.pav==='sup'?-1:1);
+  h+=`<h2>Disjuntor ${esc(o.nome)}</h2><p>Desliga ${mine.length} lâmpada${mine.length===1?'':'s'}${w?', '+br(w,0)+' W':''}</p><div class="duo">${campo('nome','Nome',o.nome)}${campo('amp','Corrente (A)',o.amp,'inputmode="numeric"')}</div>${campo('desc','O que alimenta',o.desc)}${campo('quadro','Quadro onde fica',o.quadro,'list="quads"')}<h3>Marque o que ele desliga</h3>${C.length?C.map(x=>`<label class="lg"><input type="checkbox" id="lg-${esc(x.id)}" data-lg="${esc(x.id)}" ${x.circ===o.nome?'checked':''}><span>${esc(x.nome)}</span><span>${PAV[x.pav]}, ${x.lamps?x.lamps.length+' lâmp.':'1 lâmp.'}${x.circ&&x.circ!==o.nome?'<br>hoje no '+esc(x.circ):''}</span></label>`).join(''):'<p>Ainda não há lâmpadas no mapa.</p>'}<div class="ac"><button class="per" data-a="exclui">Excluir disjuntor</button></div>`}
+ else if(o&&obra(o.k)){h+=`<h2>${esc(o.nome)}</h2><p>${PAV[o.pav]}</p><div class="duo">${campo('larg',o.k==='porta'?'Largura (m)':'Comprimento (m)',br(o.larg,2),'inputmode="decimal"')}${campo('prof','Espessura (m)',br(o.prof,2),'inputmode="decimal"')}</div>${campo('obs','Observação',o.obs)}<div class="ac"><button class="per" data-a="exclui">Excluir</button></div>`}
+ else if(o?.k==='painel'){const n=o.portas.length;h+=`<h2>Painel ${esc(o.nome)}</h2><p>${PAV[o.pav]}, ${n} porta${n>1?'s':''} de ≈ ${br(o.larg/n,2)} m</p>${campo('nome','Nome',o.nome)}<div class="duo">${campo('larg','Comprimento (m)',br(o.larg,2),'inputmode="decimal"')}${campo('prof','Profundidade (m)',br(o.prof,2),'inputmode="decimal"')}</div><h3>O que tem em cada porta</h3>${o.portas.map((p,i)=>campo('porta'+i,'Porta '+(i+1),p.nome)).join('')}${campo('obs','Observação',o.obs)}<div class="ac"><button class="per" data-a="exclui">Excluir</button></div>`}
+ else if(o){h+=`<h2>${o.k==='quadro'?'Quadro':'Interruptor'} ${esc(o.nome)}</h2><p>${PAV[o.pav]}</p>${campo('nome','Nome',o.nome)}${campo('circ','Circuito',o.circ)}${campo('obs','Observação',o.obs)}<div class="ac"><button class="per" data-a="exclui">Excluir</button></div>`}
+ else{const L=lista(pav),q=L.filter(x=>ruim(x.l.st)).sort((a,b)=>(a.l.desde||0)-(b.l.desde||0)),T=lista(),P=itens().filter(i=>i.k==='perf'&&!i.forro),R=itens().filter(i=>i.forro);h+=`<h2>Pavimento ${PAV[pav].toLowerCase()}</h2><div class="nums"><div><b>${P.length}</b><span>perfilados</span></div><div><b>${L.length}</b><span>lâmpadas</span></div><div class="q"><b>${q.length}</b><span>com defeito</span></div></div>
+ <p>≈ ${br(metros(pav))} m de perfilado neste pavimento. Nos dois: ${T.length} lâmpadas e ≈ ${br(metros())} m.</p>`;
+ if(!P.length&&!L.length)h+='<p>Escolha <b>Perfilado</b> na barra e toque na planta para desenhar o primeiro. Depois ajuste a quantidade de lâmpadas com − e +. Onde não há perfilado, use <b>Fileira no forro</b>.</p>';
+ const it=(i,a,b,c,l)=>`<button data-i="${esc(i)}" ${l?`data-l="${esc(l)}"`:''}><span class="cor" style="background:${c}"></span><span>${esc(a)}</span><span>${esc(b)}</span></button>`;
+ if(q.length)h+='<h3>Com defeito</h3><div class="ls">'+q.map(x=>it(x.o.id,x.tag,(ST[x.l.st]||'')+(x.l.desde?', há '+dur(Date.now()-x.l.desde):''),'#c1121f',x.l!==x.o&&x.l.id)).join('')+'</div>';
+ const Z=L.filter(x=>x.l.st==='desativada');if(Z.length)h+='<h3>Desativadas</h3><div class="ls">'+Z.map(x=>it(x.o.id,x.tag,'Não conta como defeito','#4d86b5',x.l!==x.o&&x.l.id)).join('')+'</div>';
+ const H=T.flatMap(x=>(x.l.hist||[]).filter(h=>h.ate-h.de>=12e4).map(h=>({x,h}))).sort((a,b)=>b.h.ate-a.h.ate);if(H.length)h+=`<h3>Trocas feitas</h3><p>${plu(H.length,'troca')}, tempo médio de ${dur(H.reduce((s,k)=>s+k.h.ate-k.h.de,0)/H.length)}.</p><div class="ls">`+H.slice(0,6).map(k=>it(k.x.o.id,k.x.tag,dataC(+k.h.ate).slice(0,5)+', levou '+dur(k.h.ate-k.h.de),'#2e7d4f',k.x.l!==k.x.o&&k.x.l.id)).join('')+'</div>';
+ const cs=circs().filter(c=>T.some(x=>alim(x.o,x.l)===c));if(cs.length)h+='<h3>Circuitos, nos dois pavimentos</h3><div class="ls">'+cs.map(c=>{const g=T.filter(x=>alim(x.o,x.l)===c),w=g.reduce((s,x)=>s+(parseFloat(String(x.l.w).replace(',','.'))||0),0),f=g[0].o;return it(f.id,'Circuito '+c,g.length+' lâmp.'+(w?', '+br(w,0)+' W':''),cor({circ:c}))}).join('')+'</div>';
+ if(P.length)h+='<h3>Perfilados</h3><div class="ls">'+P.map(i=>it(i.id,i.nome,i.lamps.length+' lâmp., '+br(comp(i.pts)*esca())+' m',cor(i))).join('')+'</div>';
+ if(R.length)h+='<h3>Fileiras no forro</h3><div class="ls">'+R.map(i=>it(i.id,i.nome,i.lamps.length+' lâmp.',cor(i))).join('')+'</div>';
+ const Q=itens().filter(i=>i.k==='painel'||i.k==='quadro');if(Q.length)h+='<h3>Quadros e painéis</h3><div class="ls">'+Q.map(i=>it(i.id,i.nome,i.portas?i.portas.length+' portas':'Quadro','#d9dcd8')).join('')+'</div>';
+ h+=`<h3>Equipamentos na planta</h3><label>Mais fraco ou mais forte<input type="range" id="op" min="0" max="100" value="${op*100}" style="width:100%"></label>
+ <h3>Aparência das lâmpadas</h3><label>Tamanho do LED<input type="range" id="vt" min="0.4" max="1.6" step="0.05" value="${+visu().tam}" style="width:100%"></label><label>Área iluminada<input type="range" id="vl" min="1" max="9" step="0.1" value="${+visu().luz}" style="width:100%"></label>
+ <h3>Levar para fora</h3><div class="ac"><button data-a="png">Imagem PNG</button><button data-a="csv">Lista CSV</button><button data-a="json">Cópia JSON</button><button data-a="abre">Abrir cópia</button></div><p id="msg" role="status"></p>`}
+ p.innerHTML=h;if(!ED)p.querySelectorAll('[data-k],#qtd,#vt,#vl,[data-a]').forEach(f=>{const a=f.dataset.a;if(a?['fecha','pai','png','csv','json','registra'].includes(a):MA&&f.dataset.k==='desde')return;a?f.hidden=true:f.disabled=true});if(!MA)p.querySelectorAll('[data-st]').forEach(f=>f.disabled=true);$('quads').replaceChildren(...[...S.values()].filter(i=>i.k==='painel'||i.k==='quadro').map(i=>new Option(i.nome)));
+ p.querySelectorAll('[data-k]').forEach(f=>f.onchange=()=>{const c=S.get(sel?.id);if(!c)return;semPainel=true;try{const k=f.dataset.k;let v=f.value.trim();if(k==='rot')v=norm(+v||0);if(k==='desde'){v=new Date(v).getTime();const s=lampSel();if(!(v>0)||v>Date.now()+6e4){f.value=campoD(s?.l.desde);return}}if(k==='nome'&&!v){f.value=c.nome;return}
+  if(c.k==='disj'&&k==='nome'){if(v===c.nome)return;if(circs().includes(v)){f.value=c.nome;return}muda([...troca(c.nome,v),[c.id,{...c,nome:v}]])}else if(c.k==='disj'){edita(c,{[k]:v});anima()}
+  else if(k==='larg'||k==='prof'){const x=parseFloat(v.replace(',','.'));if(!(x>=(k==='prof'&&obra(c.k)?.03:.2)&&x<=60)){f.value=br(c[k],2);return}edita(c,{[k]:x})}else if(/^porta\d/.test(k))edita(c,{portas:c.portas.map((p,i)=>i===+k.slice(5)?{...p,nome:v}:p)});
+  else if(k==='ltipo'||k==='lw')edita(c,{lamps:c.lamps.map(x=>({...x,[k.slice(1)]:v}))});else if(sel.l)mlamp({[k]:v});else edita(c,{[k]:v});if(k==='nome'){const t=p.querySelector('h2');t.textContent=t.textContent.split(' ')[0]+' '+v}}finally{semPainel=false}});
+ p.querySelectorAll('[data-lg]').forEach(c=>c.onchange=()=>{const i=c.id;atribui(S.get(c.dataset.lg));$(i)?.focus({preventScroll:true})});
+ p.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const s=lampSel();if(!s)return;if(b.dataset.st==='ok'&&ruim(s.l.st)&&!recente(s.l)){registra();return}mlamp(comSt(s.l,b.dataset.st))});
+ p.querySelectorAll('[data-i],.lamps [data-l]').forEach(b=>b.onclick=()=>{const id=b.dataset.i||sel.id;sel={id};if(b.dataset.l)sel.l=b.dataset.l;const x=S.get(id);if(x.pav!==pav)vai(x.pav,1);if(b.dataset.i)foca(x);tudo()});
+ p.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>A[b.dataset.a]());
+ if($('qtd'))$('qtd').onkeydown=e=>{if(e.key==='Enter')A.dist()};for(const[i,k]of[['vt','tam'],['vl','luz']])if($(i)){$(i).oninput=e=>{vis0={...vis0,[k]:+e.target.value};pinta()};$(i).onchange=()=>{const v=visu();vis0=null;semPainel=true;try{muda([['visual',{id:'visual',k:'visual',tam:v.tam,luz:v.luz}]])}finally{semPainel=false}}}if($('op'))$('op').oninput=e=>{op=e.target.value/100;pinta()}}
+const mlamp=x=>{const o=S.get(sel.id);sel.l?edita(o,{lamps:o.lamps.map(l=>l.id===sel.l?{...l,...x}:l)}):edita(o,x)};
+const foca=o=>{inteira=false;const q=sel.l?em(o.pts,o.lamps.find(l=>l.id===sel.l).t):o.pts?em(o.pts,.5):o,v=V[pav];v.z=Math.max(v.z,.45);v.x=q.x-W/2/v.z;v.y=q.y-H/2/v.z};
+const msg=t=>{if($('msg'))$('msg').textContent=t};
+async function salva(nome,data,tipo){const b=data instanceof Blob?data:new Blob([data],{type:tipo});
+ {const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);msg('Arquivo gerado.')}}
+const A={registra,fecha:()=>$('pn').classList.remove('ab'),pai:()=>{sel={id:sel.id};tudo()},
+ dist:()=>quant(S.get(sel.id),parseInt($('qtd').value)||0,{tipo:$('f-ltipo').value.trim(),w:$('f-lw').value.trim()}),
+ vira:()=>{const o=S.get(sel.id);edita(o,{lamps:o.lamps.map(l=>({...l,rot:norm((+l.rot||0)+90)}))})},
+ solta:()=>{const o=S.get(sel.id),l=o.lamps.find(x=>x.id===sel.l),id=uid(),n=avulsa(o,l,em(o.pts,l.t),id);sel={id};muda([[o.id,{...o,lamps:o.lamps.filter(x=>x!==l)}],[id,n]])},
+ prende:()=>{const o=S.get(sel.id),{i,m}=vizinho(o),id=uid();sel={id:i.id,l:id};muda([[o.id,null],[i.id,{...i,lamps:[...i.lamps,{id,n:Math.max(0,...i.lamps.map(x=>x.n))+1,t:m.t,rot:norm((+o.rot||0)-em(i.pts,m.t).a/RAD),st:o.st,desde:o.desde||null,hist:o.hist||[],tipo:o.tipo||'',w:o.w||'',obs:o.obs||''}]}]])},
+ num:()=>{const o=S.get(sel.id);edita(o,{lamps:[...o.lamps].sort((a,b)=>a.t-b.t).map((l,i)=>({...l,n:i+1}))})},
+ dupP:()=>{const o=S.get(sel.id),id=uid(),P=o.k==='porta',a=giro(o)+(P?0:Math.PI/2),d=(P?o.larg+.3:o.prof+.4)/esca();sel={id};muda([[id,{...o,id,nome:prox({painel:'PE'+lp()+'-',parede:'Parede '+lp()+'-',porta:'Porta '+lp()+'-'}[o.k],o.k),...ar({x:o.x+Math.cos(a)*d,y:o.y+Math.sin(a)*d}),...(o.portas?{portas:o.portas.map(()=>({nome:''}))}:{}),obs:''}]])},
+ dup:()=>{const o=S.get(sel.id),id=uid(),a=o.pts[0],b=o.pts.at(-1),g=Math.atan2(b.y-a.y,b.x-a.x)+Math.PI/2,d=2/esca();sel={id};muda([[id,{...o,id,nome:prox((o.forro?'F':'P')+lp()+'-','perf'),pts:o.pts.map(p=>ar({x:p.x+Math.cos(g)*d,y:p.y+Math.sin(g)*d})),lamps:o.lamps.map(l=>({...l,id:uid(),...novaL}))}]])},
+ exclui:()=>{const o=S.get(sel.id);if(!o)return;$('pn').classList.remove('ab');if(o.k==='disj'){tool='sel';sel=null;off.delete(o.id);niv.delete(o.id);muda([[o.id,null],...troca(o.nome,'')]);avisa(`Disjuntor ${o.nome} excluído.`);return}if(sel.l){const l=o.lamps.find(x=>x.id===sel.l);sel=null;edita(o,{lamps:o.lamps.filter(x=>x!==l)});avisa(`Lâmpada ${o.nome}/${nn(l.n)} excluída.`)}else{const n=o.lamps?.length;sel=null;muda([[o.id,null]]);avisa((o.k==='lamp'?'Lâmpada ':o.forro?'Fileira ':'')+o.nome+(o.k==='lamp'||obra(o.k)?' excluída.':n?` ${o.forro?'excluída':'excluído'} com ${n} lâmpada${n>1?'s':''}.`:' excluído.'))}},
+ json:()=>salva('mapa-iluminacao.json',JSON.stringify({formato:'mapa-iluminacao',versao:1,metrosPorPixel:esca(),planta:Object.fromEntries(Object.keys(PLANTA).map(k=>[k,{w:PLANTA[k].w,h:PLANTA[k].h}])),itens:[...S.values()]},null,1),'application/json'),
+ csv:()=>{const c=v=>{v=String(v??'');if(/^[=+@-]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'},r=[['Pavimento','Montagem','Perfilado ou fileira','Lâmpada','TAG','Situação','Tipo','Potência (W)','Circuito','Quadro','Altura (m)','Observação','Com defeito desde','Horas com defeito','Última troca','Horas até a última troca']];for(const x of lista())r.push([PAV[x.o.pav],x.o.k==='perf'&&!x.o.forro?'Perfilado':'Forro',x.l===x.o?'':x.o.nome,x.l===x.o?x.o.nome:nn(x.l.n),x.tag,ST[x.l.st],x.l.tipo,x.l.w,alim(x.o,x.l),x.o.quadro,x.o.alt,x.l.obs,x.l.desde?dataC(x.l.desde):'',x.l.desde?br((Date.now()-x.l.desde)/36e5):'',...(h=>h?[dataC(+h.ate),br((h.ate-h.de)/36e5)]:['',''])((x.l.hist||[]).at(-1))]);salva('mapa-iluminacao.csv','\ufeff'+r.map(l=>l.map(c).join(';')).join('\r\n'),'text/csv')},
+ png:async()=>{msg('Gerando a imagem…');await Promise.all(IMG[pav].t.flatMap(t=>{carrega(t);return[t.i,t.j].map(i=>i.decode().catch(()=>{}))}));const P=PLANTA[pav],z=.9,c=document.createElement('canvas'),top=110;c.width=P.w*z;c.height=P.h*z+top;const g=c.getContext('2d');g.translate(0,top);desenha(g,pav,{x:0,y:0,z},c.width,c.height-top,{full:1,u:2});g.translate(0,-top);g.fillStyle='#55554f';g.textAlign='left';g.textBaseline='alphabetic';g.font='400 26px Barlow,sans-serif';g.fillText('Base: planta Sulmaq 00077461 rev. 4. Medidas aproximadas.',40,c.height-24);g.textBaseline='middle';g.fillStyle='#141414';g.fillRect(0,0,c.width,top);g.fillStyle='#fff';g.textAlign='left';g.font='700 48px Barlow,sans-serif';const L=lista(pav);g.fillText('Mapa de iluminação, pavimento '+PAV[pav].toLowerCase(),40,58);g.textAlign='right';g.font='500 34px Barlow,sans-serif';g.fillText(`${L.length} lâmpadas, ${L.filter(x=>ruim(x.l.st)).length} com defeito, ${L.filter(x=>x.l.st==='desativada').length} desativadas, ${new Date().toLocaleDateString('pt-BR')}`,c.width-40,58);c.toBlob(b=>b?salva('mapa-iluminacao-'+PAV[pav].toLowerCase()+'.png',b):msg('Não deu para gerar a imagem neste aparelho.'))},
+ abre:()=>$('arq').click()};
+$('arq').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.formato!=='mapa-iluminacao')throw 0;const n=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y),ok=j.itens.filter(o=>typeof o.id==='string'&&/^\w+$/.test(o.id)&&(o.k==='disj'?typeof o.nome==='string'&&!!o.nome:o.k==='visual'?o.tam>0&&o.luz>0:o.k==='config'?o.mpp>0:PAV[o.pav]&&(o.k==='perf'?Array.isArray(o.lamps)&&o.pts?.length>1&&o.pts.every(n):n(o)&&(!o.areas||Array.isArray(o.areas)&&o.areas.every(a=>n(a)&&a.w>0&&a.h>0))&&(!obra(o.k)||o.larg>0&&o.prof>0)&&(o.k!=='painel'||o.larg>0&&o.prof>0&&Array.isArray(o.portas)&&o.portas.length))));sel=null;muda(ok.map(o=>[o.id,o]));msg(ok.length+' itens abertos.')}catch{msg('Este arquivo não é uma cópia do mapa de iluminação.')}};
+function chave(id,on,nome){return`<button class="mod" role="switch" aria-checked="${!!on}" data-dj="${esc(id)}" aria-label="${esc(nome)}"><span class="fd"><i></i></span><span class="es">${on?'Ligado':'Desligado'}</span>`}
+function quadroD(){const D=disjs(),G=new Map();for(const d of D)G.has(qn(d))?G.get(qn(d)).push(d):G.set(qn(d),[d]);const N=inters(),T=lista(),sem=circs().filter(c=>!D.some(d=>d.nome===c));
+ $('qds').innerHTML=[...G].map(([q,l])=>`<div class="cx"><h4>${esc(q)}</h4><div class="tri"><div class="dj ger" style="--c:#141414">${chave('g:'+q,!off.has('g:'+q),'Geral de '+q)}</button><span class="et" style="text-decoration:none;text-align:center">Geral</span></div>${l.map(d=>{const n=T.filter(x=>alim(x.o,x.l)===d.nome).length;return`<div class="dj" style="--c:${cor({circ:d.nome})}">${chave(d.id,!off.has(d.id),d.nome+(d.desc?', '+d.desc:''))}<span class="am">${d.amp?esc(d.amp)+' A':n+' lâmp.'}</span></button><button class="et" data-ed="${esc(d.id)}" title="Editar o que ele desliga">${esc(d.nome)}${d.desc?' '+esc(d.desc):''}</button></div>`}).join('')}</div></div>`).join('')+(N.length?`<div class="cx"><h4>Interruptores</h4><div class="tri">${N.map(i=>`<div class="dj" style="--c:#ffc23d">${chave(i.id,!off.has(i.id),i.nome)}<span class="am">${doInter(i).length} lâmp.</span></button><button class="et" data-in="${esc(i.id)}" title="Ver na planta">${esc(i.nome)}</button></div>`).join('')}</div></div>`:'')+(sem.length?`<div class="cx" style="align-self:center"><h4>Circuitos sem disjuntor</h4><button id="dsem">Criar ${sem.length}: ${esc(sem.slice(0,4).join(', '))}${sem.length>4?'…':''}</button></div>`:'')||'<p style="margin:6px 0 10px;font-size:15px"><b>+ Interruptor</b>: apaga uma área inteira da planta. <b>+ Disjuntor</b>: apaga um circuito.</p>';
+ $('dtudo').disabled=!off.size;
+ $('qds').querySelectorAll('[data-dj]').forEach(b=>b.onclick=()=>{const on=vira(b.dataset.dj);b.setAttribute('aria-checked',on);b.querySelector('.es').textContent=on?'Ligado':'Desligado';$('dtudo').disabled=!off.size;dica()});
+ $('qds').querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>{const x=S.get(b.dataset.in);usa('sel');if(x.pav!==pav)vai(x.pav,1);sel={id:x.id};tudo()});
+ $('qds').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editaD(b.dataset.ed));
+ if($('dsem')&&!ED)$('dsem').hidden=true;if($('dsem'))$('dsem').onclick=()=>muda(sem.map(c=>{const id=uid();return[id,{id,k:'disj',nome:c,amp:'',desc:'',quadro:''}]}))}
+$('btr').onclick=()=>{trava=!trava;try{localStorage.setItem('mapa-trava',trava?'1':'0')}catch{}if(tool!=='sel')usa('sel');avisa(trava?'Posições travadas: nada sai do lugar.':'Posições destravadas.',true)};
+$('bqd').onclick=()=>{const a=$('qd').hidden;$('qd').hidden=!a;$('bqd').setAttribute('aria-expanded',a);if(!a&&(tool==='liga'||tool==='area')){usa('sel')}tudo()};
+$('dtudo').onclick=()=>{off.clear();quadroD();anima();dica()};
+$('inovo').onclick=()=>usa('inter');
+$('dnovo').onclick=()=>{const id=uid(),u=[...S.values()].filter(o=>o.k==='disj').at(-1);let n=1;while(circs().includes('D'+String(n).padStart(2,'0')))n++;muda([[id,{id,k:'disj',nome:'D'+String(n).padStart(2,'0'),amp:'',desc:'',quadro:u?.quadro||''}]]);editaD(id);$('qds').scrollLeft=1e5};
+function vai(p,fica){if(tool==='area')tool='sel';if(draft?.length>1)conclui();draft=med=hover=null;pav=p;if(!fica)sel=tool==='liga'?{id:dj}:null;if(!V[p]||inteira)cabe();dica();tudo()}
+$('p-sup').onclick=()=>vai('sup');$('p-inf').onclick=()=>vai('inf');$('undo').onclick=()=>draft?($('dv')||$('dc')).click():volta(hist,fut,'a');$('redo').onclick=()=>volta(fut,hist,'b');
+$('zp').onclick=()=>zoom(1.4);$('zm').onclick=()=>zoom(1/1.4);$('zt').onclick=cabe;$('bpain').onclick=()=>{sel=null;$('pn').classList.toggle('ab');tudo()};
+let semPainel=false;function tudo(rem){$('btr').setAttribute('aria-pressed',trava);$('arco').setAttribute('d',trava?'M8 11V8a4 4 0 0 1 8 0v3':'M8 11V8a4 4 0 0 1 7.500-2');F.forEach(f=>$('t-'+f[0]).disabled=trava&&f[0]!=='sel'&&f[0]!=='med');$('dnovo').disabled=$('inovo').disabled=trava;for(const k in PAV)$('p-'+k).setAttribute('aria-pressed',k===pav);F.forEach(f=>$('t-'+f[0]).setAttribute('aria-pressed',tool===f[0]));$('t-orto').setAttribute('aria-pressed',orto);if(document.activeElement?.id!=='mr')dica();if(!$('qd').hidden)quadroD();$('undo').disabled=!hist.length&&!draft;$('redo').disabled=!fut.length;
+ if([...off].some(i=>!i.startsWith('g:')&&!S.has(i))){for(const i of[...off])if(!i.startsWith('g:')&&!S.has(i))off.delete(i)}
+ if(!semPainel&&!(rem&&$('pn').contains(document.activeElement)&&/INPUT/.test(document.activeElement.tagName)))painel();pinta()}
+addEventListener('keydown',e=>{const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
+ if(c&&k==='z'){e.preventDefault();e.shiftKey?$('redo').click():$('undo').click()}else if(c&&k==='y'){e.preventDefault();$('redo').click()}else if(c||e.altKey)return;
+ else if(k==='escape'){if(draft||med){draft=med=hover=null;dica();pinta()}else if(tool!=='sel')usa('sel');else{sel=null;tudo()}}else if(k.startsWith('arrow')&&alca()&&!trava){e.preventDefault();const n=e.shiftKey?5:1;anda(k==='arrowleft'?-n:k==='arrowright'?n:0,k==='arrowup'?-n:k==='arrowdown'?n:0)}else if(k==='enter'&&draft){e.preventDefault();conclui()}else if((k==='delete'||k==='backspace')&&sel&&!trava){e.preventDefault();A.exclui()}
+ else{const f=F.find(f=>f[2].toLowerCase()===k);if(f&&!$('t-'+f[0]).disabled)usa(f[0])}});
+if(!ED)for(const i of['tb','btr','dnovo','inovo'])$(i).hidden=true;if(!MA)$('undo').hidden=$('redo').hidden=true;
+$('fx').onclick=async()=>{if(draft?.length>1)conclui();$('fx').disabled=true;await descarrega();PT.fecha()};
+liga();const fo=PT.foco();if(fo&&S.has(fo.id)){const o=S.get(fo.id);pav=o.pav;const t=setInterval(()=>{if(!W)return;clearInterval(t);if(!V[pav])cabe();sel=fo.l&&o.lamps?.some(l=>l.id===fo.l)?{id:o.id,l:fo.l}:{id:o.id};foca(o);tudo()},40)}
+dica();tudo();$('carga').remove();document.fonts?.ready.then(pinta);
+}
+(async()=>{const t=document.getElementById('cgt'),c=document.getElementById('carga');if(!PT){t.textContent='Abra o mapa pelo app PCM.';return}
+ const x=c.appendChild(document.createElement('button'));x.textContent='Voltar';x.onclick=()=>PT.fecha();
+ try{const d=await PT.planta(p=>{t.textContent='Baixando a planta… '+Math.round(p*100)+'% (só na primeira vez)'});
+  if(!PT.itens().length){const n=d.itens||[],q=n.reduce((s,o)=>s+(o.k==='perf'?o.lamps.length:o.k==='lamp'?1:0),0);
+   if(!PT.ed()){t.textContent='O administrador ainda não carregou o mapa.';return}
+   if(n.length){t.textContent=`O piso superior que você montou está pronto para entrar no PCM: ${q} lâmpadas. Toque uma vez para carregar.`;const b=document.createElement('button');b.id='seme';b.className='pri';b.textContent='Carregar o piso superior';c.insertBefore(b,x);
+    await new Promise(ok=>{b.onclick=async()=>{b.disabled=true;t.textContent='Carregando…';try{await PT.semeia(n);ok()}catch(e){t.textContent=e.message;b.disabled=false}}})}}
+  inicia(d.planta)}catch(e){t.textContent=e.message}})();
+</script></body></html>

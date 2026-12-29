@@ -58,6 +58,9 @@ class Srv:
         if o.get('admin') and t not in ('atualizar', 'imagem') and self.perfil != 'administrador':
             return False, 'Somente o administrador pode fazer isso'
         cab = a['cab']
+        if t == 'incluirLote':
+            for c in o.get('linhas') or []: self.aplica({'tipo': 'incluir', 'aba': o['aba'], 'campos': c})
+            return True, None
         if t == 'incluir':
             r = [''] * len(cab)
             for k, v in (o.get('campos') or {}).items():
@@ -329,6 +332,52 @@ async def principal():
         await pg.wait_for_timeout(1500)
         reg('Aviso "Nova versão disponível → Atualizar" aparece', await pg.is_visible('#updBar'))
         await ctx.close()
+
+        # ---------------- 7b. mapa de iluminação do abate ----------------
+        try:
+            srv = Srv(); srv.A['Pontos iluminação'].update(cab=['ID', 'Mapa', 'Região', 'Descrição', 'X (%)', 'Y (%)', 'Potência (W)', 'Qtd', 'Ativo', 'Observação', 'Modelo'])
+            srv.A['Refletores LED'].update(cab=['ID', 'Data da troca', 'Mês', 'Setor / local', 'Refletor (identificação)', 'Potência (W)', 'Qtd', 'Motivo', 'Responsável', 'Observação', 'Modelo instalado', 'Status'])
+            PT = lambda: {r[0]: json.loads(r[9]) for r in srv.A['Pontos iluminação']['linhas'] if r[1] == 'ABATE'}
+            ctx, pg, errs = await sessao(b, srv, sw=False)
+            foto = lambda n: pg.screenshot(path=os.path.join(os.path.dirname(DADOS), n))
+            await pg.click('nav.tabs .nb[data-t="led"]'); await pg.click('#ledMapa')
+            f = pg.frame_locator('#ilumV iframe'); await f.locator('#seme').click(timeout=40000)
+            await f.locator('#cv').wait_for(timeout=20000); await pg.wait_for_timeout(5000)
+            I = PT(); reg('Mapa: carrega o piso superior na planilha', len(I) > 90 and not errs, f'{len(I)} itens ' + '; '.join(errs[:2]))
+            await foto('mapa1.png')
+            # piso inferior: criar lâmpada pelo app
+            await f.locator('#p-inf').click(); await f.locator('#t-lamp').click(); await f.locator('#cv').click(position={'x': 190, 'y': 330})
+            await pg.wait_for_timeout(1500); await foto('mapa2.png'); await pg.wait_for_timeout(3500)
+            N = [o for o in PT().values() if o.get('pav') == 'inf']
+            reg('Mapa: lâmpada criada no piso inferior é gravada', len(N) == 1 and N[0]['nome'] == 'LI-01', str([o['nome'] for o in N]))
+            await f.locator('#df').click(); await pg.wait_for_timeout(4500)
+            st = [o for o in PT().values() if o.get('pav') == 'inf'][0]
+            await f.locator('#fx').click(); await pg.wait_for_timeout(800)
+            al = await pg.text_content('#ilAl'); await foto('mapa3.png')
+            reg('Mapa: defeito gera alarme para a equipe', st['st'] == 'queimada' and st['desde'] and 'com defeito' in al and 'LI-01' in al or '5 lâmpadas' in al, al[:90])
+            # outro celular: defeito de 2 dias e 3 h atrás → troca guarda o tempo
+            for r in srv.A['Pontos iluminação']['linhas']:
+                if r[0] == st['id']: o = json.loads(r[9]); o['desde'] = int((time.time() - 51 * 3600 - 60) * 1000); r[9] = json.dumps(o)
+            await ctx.close(); srv.perfil = 'lançar'; srv.usuario = 'Claudio'; srv.ops.clear()
+            ctx, pg, errs = await sessao(b, srv)
+            foto = lambda n: pg.screenshot(path=os.path.join(os.path.dirname(DADOS), n))
+            await pg.click('#ilVer'); await pg.wait_for_timeout(400); await foto('mapa4.png')
+            await pg.locator('.card', has_text='LI-01').click(); await pg.click('#ilMp')
+            f = pg.frame_locator('#ilumV iframe'); await f.locator('#df').wait_for(timeout=40000); await pg.wait_for_timeout(1200); await foto('mapa5.png')
+            tb = await f.locator('#tb').is_visible(); await f.locator('#df').click(); await pg.wait_for_timeout(500); await foto('mapa6.png')
+            await pg.click('#lSv'); await pg.wait_for_timeout(2500); await foto('mapa7.png')
+            L = [r for r in srv.A['Refletores LED']['linhas'] if r[4] == 'LI-01']; o = PT()[st['id']]
+            reg('Mapa: troca registrada guarda o tempo com defeito', len(L) == 1 and 'Ficou 2 dias e 3 h com defeito' in L[0][9] and L[0][11] == 'Concluída' and o['st'] == 'ok' and len(o['hist']) == 1, (L[0][9] if L else 'sem registro'))
+            reg('Mapa: quem só lança marca e troca, mas não edita a planta', not tb and not [x for x in srv.ops if x.get('admin')] and not errs, '; '.join(errs[:2]))
+            await f.locator('#fx').click(); await pg.wait_for_timeout(500); await foto('mapa8.png'); await ctx.close()
+            srv.perfil = 'consultar'; ctx, pg, errs = await sessao(b, srv)
+            await pg.click('#ilVer'); await pg.locator('.card[data-il]').first.click(); tr = await pg.locator('#ilOk').count(); await pg.click('#ilMp')
+            f = pg.frame_locator('#ilumV iframe'); await f.locator('#gp').wait_for(timeout=40000)
+            reg('Mapa: quem só consulta não altera nada', tr == 0 and await f.locator('#df').count() == 0 and not errs, '; '.join(errs[:2])); await ctx.close()
+        except Exception as e:
+            try: await pg.screenshot(path=os.path.join(os.path.dirname(DADOS), 'falha_mapa.png'))
+            except Exception: pass
+            reg('Mapa de iluminação', False, str(e).split('Call log')[0][:200] + ' ' + '; '.join(errs[:2]))
 
         # ---------------- 7. sem internet ----------------
         srv = Srv(); ctx, pg, errs = await sessao(b, srv, sw=True)

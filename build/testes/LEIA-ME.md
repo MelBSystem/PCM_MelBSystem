@@ -23,6 +23,9 @@ pasta "Gassem – Atualizações do app").
 11. Versão de computador (1366×768)
 12. Aviso "Nova versão disponível → Atualizar"
 13. Abrir sem internet
+14. Mapa de iluminação: carregar o piso superior, criar lâmpada no inferior, alarme de defeito,
+    troca com o tempo parado e permissões. Precisa do arquivo `_planta_iluminacao_abate.pdf` na pasta
+    dos PDFs de teste (está no Drive, pasta "Manuais do app"; a planta NÃO pode ir para o repositório).
 
 ## Lista de conferência antes de publicar
 - [ ] Número da versão aumentado em `v2/config.js` **e** `v2/sw.js` (iguais)

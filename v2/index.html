@@ -139,6 +139,9 @@ textarea.f{min-height:70px}
 .pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--ln);margin:4px 4px 0 0;color:var(--mu)}.pill b{color:var(--fg)}.pill.ok{background:var(--ac2);border-color:transparent;color:var(--ac)}.pill.w{background:var(--wa2);border-color:transparent;color:var(--wa)}
 .esqv{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column}
 /* mapa de iluminação */
+#ilumV{padding-top:env(safe-area-inset-top);background:#141414}#ilumV iframe{flex:1;width:100%;border:0;background:#d3d1c9}
+#ilAl{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:28;max-width:560px;margin:0 auto;background:#9d1c12;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+#ilAl b{font-size:17px}#ilAl .il{margin:4px 0 10px;font-size:15px;line-height:1.4}#ilAl .btns{margin:0}#ilAl .btn{margin:0;background:#fff;color:#141414;border-color:#fff}#ilAl .btn.v{background:none;color:#fff}
 body.mapon{overflow:hidden}body.mapon #sheet,body.mapon #toast{z-index:60}body.mapon #eqPick{z-index:65}
 .mpin{position:relative;width:100%;transform-origin:0 0}.mpin img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
 .mpin.add{cursor:crosshair}
@@ -192,7 +195,7 @@ body.esqon{overflow:hidden}
 @media print{
   html,body{background:#fff!important;color:#000!important}
   @page{size:A4;margin:12mm 10mm}
-  #vApp,#vLogin,#sheet,#zoom,#toast,.fab,.selbar,#esqV,#mapV{display:none!important}
+  #vApp,#vLogin,#sheet,#zoom,#toast,.fab,.selbar,#esqV,#mapV,#ilumV,#ilAl{display:none!important}
   #print{display:block!important;font:12px/1.35 Arial,Helvetica,sans-serif;color:#000}
   #print h1{font-size:18px;margin:0 0 2px}
   #print .meta{font-size:11px;color:#333;margin-bottom:10px}
@@ -345,6 +348,7 @@ async function api(acao,extra){
 /* sessão cancelada pelo administrador (senha trocada / usuário desativado): volta ao login, mantém a fila */
 function sessaoExpirada(msg){
   if(S._exp) return; S._exp=true;
+  ilumFecha(true);
   S.user=null;ls.set('pcm2_user',null);
   $('#vApp').hidden=true;$('#vLogin').hidden=false;$('#lgE').textContent=msg+(S.fila?' Seus '+S.fila+' lançamento(s) pendente(s) continuam guardados.':'');
 }
@@ -430,7 +434,7 @@ async function sincroniza(baixar){
     ls.set('pcm2_sync',Date.now());
     okSync=true;
   }catch(e){ toast('Falha ao sincronizar: '+e.message); }
-  S.sync=false;status();render();
+  S.sync=false;status();render();ilumMudou();
   // lançamentos feitos durante a sincronização: envia em seguida
   if(okSync&&navigator.onLine){const rest=(await all('fila')).filter(x=>!x[1].erro);if(rest.length)setTimeout(()=>sincroniza(false),400);}
 }
@@ -506,7 +510,7 @@ function podeCadastrar(){return !!(S.user&&(isAdm()||(podeLancar()&&cadNomes().i
 /* login vale só para o dia: no primeiro acesso de cada dia pede ID e senha de novo (a fila de lançamentos fica guardada) */
 function loginDoDia(){if(S.user&&S.user.token&&S.user.dia!==hoje()){sessaoExpirada('Novo dia: entre de novo com seu ID e senha.');return false;}return true;}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loginDoDia();});window.addEventListener('focus',loginDoDia);setInterval(loginDoDia,60000);
-function abreApp(){$('#vLogin').hidden=true;$('#vApp').hidden=false;status();render();avisoDoDia();try{const k='pcm2_usn_'+hoje();if(isAdm()&&navigator.onLine&&!localStorage.getItem(k)){localStorage.setItem(k,1);api('usuarios').then(syncUsuNomes).catch(()=>{});}}catch(e){}}
+function abreApp(){$('#vLogin').hidden=true;$('#vApp').hidden=false;status();render();avisoDoDia();ilumAlarme();try{const k='pcm2_usn_'+hoje();if(isAdm()&&navigator.onLine&&!localStorage.getItem(k)){localStorage.setItem(k,1);api('usuarios').then(syncUsuNomes).catch(()=>{});}}catch(e){}}
 function avisoDoDia(){try{const n=nAvisos();if(!n)return;const k='pcm2_aviso_'+hoje();if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');setTimeout(()=>toast('⚠️ '+n+' manutenç'+(n===1?'ão próxima':'ões próximas')+' — veja em Manut. › Manutenções próximas'),800);}catch(e){}}
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('.nb');if(!b)return;if(b.dataset.t!==S.tab&&b.dataset.t==='check'&&!S.ck)S.ckModo='fazer';S.mSel=null;S.eqSel=null;S.tab=b.dataset.t;S.q='';S.chip='';S.lim=40;$('#q').value='';scrollTo(0,0);render();};
 $('#q').oninput=e=>{S.q=norm(e.target.value);S.lim=40;clearTimeout(render.t);render.t=setTimeout(renderLista,150);};
@@ -1094,7 +1098,7 @@ function abreLembretes(){
     const o={id:LEM_P+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,e:$('#lmE').value.trim(),s:'aberto',cp:S.user.nome,cd:new Date().toISOString()};
     lemSalva(o,true).then(fim('Lembrete adicionado'));};
 }
-function atualizaBadge(){lemBadge();{const b=document.querySelector('.nb[data-t=led]');if(b){let e=b.querySelector('.bdg');const n=S.d&&S.d.abas?ledPendentes().length:0;if(!n){if(e)e.remove();}else{if(!e){e=document.createElement('span');e.className='bdg';b.appendChild(e);}e.textContent=n>99?'99+':n;}}}
+function atualizaBadge(){lemBadge();{const b=document.querySelector('.nb[data-t=led]');if(b){let e=b.querySelector('.bdg');const n=S.d&&S.d.abas?ledPendentes().length+ilumDefeitos().length:0;if(!n){if(e)e.remove();}else{if(!e){e=document.createElement('span');e.className='bdg';b.appendChild(e);}e.textContent=n>99?'99+':n;}}}
   const b=document.querySelector('.nb[data-t=manut]');if(!b)return;let e=b.querySelector('.bdg');const n=S.d&&S.d.abas?nAvisos():0;if(!n){if(e)e.remove();return;}if(!e){e=document.createElement('span');e.className='bdg';b.appendChild(e);}e.textContent=n>99?'99+':n;b.setAttribute('aria-label','Manutenção – '+n+' manutenção(ões) próxima(s)');}
 function rotMAba(k,t){if(k!=='prox')return esc(t);const n=nAvisos();return esc(t)+(n?' <span class="tag c">'+n+'</span>':'');}
 function avisoProx(){const n=nAvisos();if(!n)return '';const L=proximas().filter(x=>x.falta<=AVISO_DIAS);const at=L.filter(x=>x.falta<0).length;
@@ -1124,7 +1128,7 @@ function lManutLed(V,seg){
     '<div class="sum"><div><b>'+tot+'</b><span>refletores trocados'+(S.chip?' em '+esc(S.chip):'')+'</span></div><div><b>'+L.length+'</b><span>registros</span></div><div><b>'+Object.keys(set).length+'</b><span>setores</span></div></div>'+
     (L.length?'<div class="list">'+L.slice(0,S.lim).map(r=>'<button class="card" data-l="'+esc(r[0])+'"><div class="ci"><div class="cd">'+esc(v(a,r,'Setor')||'(sem setor)')+'</div><div style="font-size:14px;margin-top:2px">'+esc([v(a,r,'Refletor')?'Refletor '+v(a,r,'Refletor'):'',v(a,r,'Potência')?v(a,r,'Potência')+' W':'',v(a,r,'Motivo')].filter(Boolean).join(' · '))+'</div><div class="cm">'+esc(br(v(a,r,'Data')))+(v(a,r,'Respons')?' · '+esc(v(a,r,'Respons')):'')+(v(a,r,'Observ')?' · '+esc(v(a,r,'Observ')):'')+'</div></div><div class="rt"><span class="tag">LED</span><div class="cm">'+esc(v(a,r,'Qtd')||'1')+' un</div>'+nFotos(LED_AB,r)+'</div></button>').join('')+'</div>'+mais(L.length)
       :'<div class="empty">Nenhuma troca de LED'+(S.chip?' em '+esc(S.chip):'')+'.'+(podeLancar()?'<br>Toque em <b>+ Troca</b> para registrar.':'')+'</div>');
-  $('#rMapa').onclick=()=>abreMapa();$('#rPdf').onclick=()=>escolhePdf('PDF do mês',sf=>pdfManut(mSel||hoje().slice(0,7),null,sf));$('#rPdfS').onclick=()=>escolhePdf('PDF da semana',sf=>pdfManut('',semanaRg(),sf));
+  $('#rMapa').onclick=()=>abreIlum();$('#rPdf').onclick=()=>escolhePdf('PDF do mês',sf=>pdfManut(mSel||hoje().slice(0,7),null,sf));$('#rPdfS').onclick=()=>escolhePdf('PDF da semana',sf=>pdfManut('',semanaRg(),sf));
   $('#rMail').onclick=()=>escolhePdf('Enviar ao administrador',sf=>emailManut(mSel||hoje().slice(0,7),sf));
   V.onclick=e=>{const t=e.target.closest('[data-ma]');if(t){S.mAba=t.dataset.ma;S.lim=40;render();return;}const c=e.target.closest('[data-l]');if(c)formLed(c.dataset.l);};
 }
@@ -1926,20 +1930,21 @@ function pendDoPonto(id){const a=aba(LED_AB);return ledPendentes().filter(r=>Str
 function diasDesde(d){const i=isoDe(d);return i?Math.max(0,difDias(i,hoje())):0;}
 function cardPend(a,r){const id=String(r[0]);const fc=fotoCapa(LED_AB,id);const n=diasDesde(v(a,r,'Data'));
   return '<button class="card" data-pd="'+esc(id)+'">'+(fc?thumb(fc):'')+'<div class="ci"><div class="cd">'+esc(v(a,r,'Setor'))+(v(a,r,'Refletor')?' · '+esc(v(a,r,'Refletor')):'')+'</div><div class="cm">'+esc(v(a,r,'Motivo'))+' · avisado em '+esc(br(v(a,r,'Data')))+(v(a,r,'Respons')?' por '+esc(v(a,r,'Respons')):'')+'</div>'+(v(a,r,'Observação')?'<div class="cm">'+esc(v(a,r,'Observação'))+'</div>':'')+'</div><div class="rt"><span class="tag '+(n>=7?'c':'w')+'">'+(n===0?'hoje':n===1?'há 1 dia':'há '+n+' dias')+'</span><div class="cm">'+esc(v(a,r,'Qtd')||'1')+' un</div></div></button>';}
-function blocoPend(){const a=aba(LED_AB);const P=recentes(a,ledPendentes().filter(r=>busca(r.join(' '))));
-  return '<div class="bar"><span>⏳ Trocas pendentes · '+P.length+'</span>'+(podeLancar()?'<button class="lnk" id="pendAdd">+ Pendência</button>':'')+'</div>'+(P.length?'<div class="list">'+P.map(r=>cardPend(a,r)).join('')+'</div>':'<div class="note" style="margin:0 0 8px">Nenhuma troca pendente. Viu um refletor queimado? Toque em <b>+ Pendência</b>, tire a foto e ele fica aqui até ser trocado.</div>');}
-function ligaPend(V){const b=V.querySelector('#pendAdd');if(b)b.onclick=()=>formPend();V.querySelectorAll('[data-pd]').forEach(c=>c.onclick=()=>detPend(c.dataset.pd));}
+function blocoPend(){const a=aba(LED_AB);const P=recentes(a,ledPendentes().filter(r=>busca(r.join(' '))));const D=ilumDefeitos().filter(x=>busca(x.tag+' '+x.setor+' '+IL_ST[x.l.st]));
+  return '<div class="bar"><span>⏳ Trocas pendentes · '+(P.length+D.length)+'</span>'+(podeLancar()?'<button class="lnk" id="pendAdd">+ Pendência</button>':'')+'</div>'+(P.length+D.length?'<div class="list">'+D.map(cardIlum).join('')+P.map(r=>cardPend(a,r)).join('')+'</div>':'<div class="note" style="margin:0 0 8px">Nenhuma troca pendente. Viu um refletor queimado? Toque em <b>+ Pendência</b>, tire a foto e ele fica aqui até ser trocado.</div>');}
+function ligaPend(V){const b=V.querySelector('#pendAdd');if(b)b.onclick=()=>formPend();V.querySelectorAll('[data-pd]').forEach(c=>c.onclick=()=>detPend(c.dataset.pd));V.querySelectorAll('[data-il]').forEach(c=>c.onclick=()=>{const k=c.dataset.il.split('|');detIlum(k[0],k[1]);});}
 function formPend(pre){pre=pre||{};
   if(!podeLancar()){toast('Seu usuário é só de consulta');return;}
   const a=aba(LED_AB);const setores=[...new Set(a.linhas.map(x=>v(a,x,'Setor')).filter(Boolean).concat(pontos().map(p=>p.reg).filter(Boolean)))].sort();
   abre('<div class="ph"><b>⏳ Nova troca pendente</b><button class="lnk" data-x>Fechar</button></div>'+
-    '<div class="note">Registre o refletor com defeito. Ele fica na lista de pendências até alguém concluir a troca.</div>'+
+    '<div class="note">Registre o refletor com defeito. Ele fica na lista de pendências até alguém concluir a troca.</div>'+'<button type="button" class="btn" id="pIl" style="width:100%;margin:6px 0">🗺️ Está no mapa do abate? Marcar direto na planta</button>'+
     '<label>Setor / local *</label><input id="pS" class="f" list="dlPS" placeholder="ex.: Sala de abate – teto"><datalist id="dlPS">'+setores.map(e=>'<option value="'+esc(e)+'">').join('')+'</datalist>'+
     '<div class="two"><div><label>Refletor (ponto no mapa)</label><input id="pR" class="f" list="dlPR" value="'+esc(pre.ponto||'')+'" placeholder="opcional, ex.: R012"><datalist id="dlPR">'+pontos().map(p=>'<option value="'+esc(p.id)+'">'+esc(p.reg+(p.desc?' · '+p.desc:''))+'</option>').join('')+'</datalist></div><div><label>Qtd</label><input id="pQ" class="f" inputmode="numeric" value="1"></div></div>'+
     '<label>Problema</label><select id="pM" class="f">'+['Queimado','Oscilando / piscando','Dano físico','Infiltração / umidade','Outro'].map(o=>'<option>'+o+'</option>').join('')+'</select>'+
     '<label>Observação</label><input id="pO" class="f" placeholder="ex.: 2º refletor depois da serra de peito">'+
     '<div class="box" style="margin:10px 0"><b>📷 Fotos</b><div class="ftgrid" id="pFtG"></div><div class="btns"><label class="btn">📷 Adicionar fotos<input type="file" accept="image/*" id="pFt" hidden multiple></label></div></div>'+
     '<div class="btns"><button class="btn p" id="pSv">Salvar pendência</button></div>');
+  $('#pIl').onclick=()=>{fecha();abreIlum();};
   let F=[];const des=()=>{$('#pFtG').innerHTML=F.map((f,i)=>'<button type="button" class="ftth" data-rf="'+i+'"><img src="'+f.u+'" alt=""><small>✕ remover</small></button>').join('');};
   $('#pFt').onchange=ev=>{[...ev.target.files].forEach(f=>F.push({f,u:URL.createObjectURL(f)}));ev.target.value='';des();};
   $('#pFtG').onclick=ev=>{const b=ev.target.closest('[data-rf]');if(!b)return;const x=F.splice(+b.dataset.rf,1)[0];if(x)URL.revokeObjectURL(x.u);des();};
@@ -1972,11 +1977,11 @@ function lLed(V){
   const L=a.linhas.filter(r=>mesNome(ledMesDa(a,r))===sel&&busca(r.join(' ')));
   const tot=L.reduce((s,r)=>s+(num(v(a,r,'Qtd'))||1),0);
   const set={};L.forEach(r=>{const k=v(a,r,'Setor')||'—';set[k]=(set[k]||0)+(num(v(a,r,'Qtd'))||1);});
-  V.innerHTML='<button class="aviso" id="ledMapa" style="background:var(--sf);color:inherit;border-color:var(--ln)">🗺️<span><b style="color:var(--ac)">Mapa de iluminação</b> — pontos dos refletores, trocas por região e agendamentos</span></button>'+blocoPend()+'<div class="sum"><div><b>'+tot+'</b><span>refletores trocados</span></div><div><b>'+L.length+'</b><span>registros</span></div><div><b>'+Object.keys(set).length+'</b><span>setores</span></div></div>'+
+  V.innerHTML='<button class="aviso" id="ledMapa" style="background:var(--sf);color:inherit;border-color:var(--ln)">🗺️<span><b style="color:var(--ac)">Mapa de iluminação</b> — planta do abate com perfilados, lâmpadas e circuitos. Lâmpada marcada com defeito avisa a equipe.</span></button><div style="text-align:right;margin:-4px 0 4px"><button class="lnk" id="ledMapaV">Mapa antigo da evisceração</button></div>'+blocoPend()+'<div class="sum"><div><b>'+tot+'</b><span>refletores trocados</span></div><div><b>'+L.length+'</b><span>registros</span></div><div><b>'+Object.keys(set).length+'</b><span>setores</span></div></div>'+
     (L.length?'<div class="note">'+Object.keys(set).sort().map(k=>esc(k)+': '+set[k]).join(' · ')+'</div>':'')+
     '<div class="bar"><span>'+esc(sel)+'</span>'+(L.length?'<button class="lnk" id="ledPdf">PDF do mês</button>':'')+'</div>'+
-    (L.length?'<div class="list">'+recentes(a,L).map(r=>'<button class="card" data-l="'+esc(r[0])+'"><div class="ci"><div class="cd">'+esc(v(a,r,'Setor'))+(v(a,r,'Refletor')?' · '+esc(v(a,r,'Refletor')):'')+'</div><div class="cm">'+esc(br(v(a,r,'Data')))+' · '+esc(v(a,r,'Motivo'))+(v(a,r,'Potência')?' · '+esc(v(a,r,'Potência'))+' W':'')+'</div><div class="cm">'+esc(v(a,r,'Respons'))+(v(a,r,'Modelo')?' · '+esc(v(a,r,'Modelo')):'')+'</div></div><div class="rt">'+esc(v(a,r,'Qtd')||'1')+'<div class="cm">un</div></div></button>').join('')+'</div>':'<div class="empty">Nenhuma troca registrada em '+esc(sel)+'.<br>Toque em <b>+ Troca</b>.</div>');
-  V.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>formLed(b.dataset.l));$('#ledMapa').onclick=()=>abreMapa();ligaPend(V);
+    (L.length?'<div class="list">'+recentes(a,L).map(r=>'<button class="card" data-l="'+esc(r[0])+'"><div class="ci"><div class="cd">'+esc(v(a,r,'Setor'))+(v(a,r,'Refletor')?' · '+esc(v(a,r,'Refletor')):'')+'</div><div class="cm">'+esc(br(v(a,r,'Data')))+' · '+esc(v(a,r,'Motivo'))+(v(a,r,'Potência')?' · '+esc(v(a,r,'Potência'))+' W':'')+'</div><div class="cm">'+esc(v(a,r,'Respons'))+(v(a,r,'Modelo')?' · '+esc(v(a,r,'Modelo')):'')+'</div>'+(m=>m?'<div class="cm">⏱️ '+esc(m[0])+'</div>':'')(String(v(a,r,'Observação')||'').match(/Ficou .+? com defeito/))+'</div><div class="rt">'+esc(v(a,r,'Qtd')||'1')+'<div class="cm">un</div></div></button>').join('')+'</div>':'<div class="empty">Nenhuma troca registrada em '+esc(sel)+'.<br>Toque em <b>+ Troca</b>.</div>');
+  V.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>formLed(b.dataset.l));$('#ledMapa').onclick=()=>abreIlum();$('#ledMapaV').onclick=()=>abreMapa();ligaPend(V);
   const pb=$('#ledPdf');if(pb)pb.onclick=()=>pdfLed(sel,L);
 }
 function formLed(id,pre){pre=pre||{};
@@ -1997,8 +2002,9 @@ function formLed(id,pre){pre=pre||{};
     '<label>Observação</label><input id="lO" class="f" value="'+esc(g('Observação'))+'">'+campoResp('lRs',r?g('Responsável'):null)+
     '<div class="btns"><button class="btn p" id="lSv">Salvar</button>'+(r&&isAdm()?'<button class="btn" id="lDl" style="color:var(--cr)">🗑️ Excluir</button>':'')+'</div><div class="note">O mês é preenchido automaticamente pela data.'+(r?'':' Depois de salvar, abra o registro para anexar fotos.')+'</div>'+(r?blocoFotos(LED_AB,r):''));
   if(r)ligaFotos(LED_AB,r,()=>formLed(id));
+  const il0=!r&&pre.ilum?ilumAcha(pre.ilum.id,pre.ilum.l):null;if(il0){$('#lR').value=il0.tag;$('#lS').value=il0.setor;if(il0.l.w)$('#lP').value=il0.l.w;$('#lM').value=ilumRuim(il0.l.st)?IL_MOT[il0.l.st]:'Preventiva';if(il0.l.desde&&ilumRuim(il0.l.st)){const n=document.createElement('div');n.className='note';n.id='lIl';n.innerHTML='⏱️ Com defeito desde <b>'+esc(ilumData(il0.l.desde))+'</b>, há <b>'+esc(ilumDur(Date.now()-il0.l.desde))+'</b>. Esse tempo fica guardado no registro da troca.';$('#pane .ph').after(n);}}
   {const pp=()=>{const p=pontos().find(x=>x.id.toUpperCase()===$('#lR').value.trim().toUpperCase());if(!p)return;if(!$('#lS').value.trim())$('#lS').value=p.reg;if(!$('#lP').value.trim()&&p.pot)$('#lP').value=p.pot;};$('#lR').addEventListener('change',pp);$('#lR').addEventListener('input',pp);if(pre.ponto)pp();
-   const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='🗺️ Escolher no mapa';b.style.marginTop='6px';b.onclick=()=>{fecha();abreMapa($('#lR').value.trim()||null);toast('Toque no refletor e depois em "Registrar troca"');};$('#lR').closest('.two').after(b);}
+   const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='🗺️ Escolher no mapa';b.style.marginTop='6px';b.onclick=()=>{const rf=$('#lR').value.trim();fecha();if(/^R\d+$/i.test(rf))abreMapa(rf.toUpperCase());else{const x=ilumPorTag(rf);abreIlum(x?{id:x.o.id,l:x.l===x.o?'':x.l.id}:null);}toast('Toque na lâmpada e depois em "Registrar troca"');};if(!il0)$('#lR').closest('.two').after(b);}
   {const bx=()=>{const cb=$('#lBx');if(!cb)return;const pc=pecaDoModelo($('#lMd').value);const pa=aba('Peças');cb.disabled=!pc;if(!pc)cb.checked=false;else if(!cb.dataset.t)cb.checked=num(v(pa,pc,'Estoque atual'))>0;$('#lBxT').textContent=pc?'Dar baixa de '+(num($('#lQ').value)||1)+' no estoque de '+pc[0]+' (estoque atual: '+(v(pa,pc,'Estoque atual')||'0')+')':'Dar baixa no estoque (escolha um modelo da lista de peças)';};
    ligaModelo('lMd',$('#lP'),bx);$('#lQ').addEventListener('input',bx);if($('#lBx'))$('#lBx').onclick=()=>{$('#lBx').dataset.t=1;};
    if(!r&&!$('#lMd').value){const U=modelosUsados();if(U.length===1){$('#lMd').value=U[0];$('#lMd').dispatchEvent(new Event('change'));}}bx();}
@@ -2008,13 +2014,15 @@ function formLed(id,pre){pre=pre||{};
     const c={'Data da troca':d,'Mês':d.slice(0,7),'Setor / local':$('#lS').value.trim(),'Refletor (identificação)':$('#lR').value.trim(),'Potência (W)':$('#lP').value.trim(),'Qtd':num($('#lQ').value)||1,'Motivo':$('#lM').value,'Observação':$('#lO').value.trim(),'Modelo instalado':$('#lMd').value.trim(),'Responsável':valResp('lRs')};
     if(!c['Setor / local']){toast('Informe o setor / local');return;}
     if(r) await enfileira({tipo:'atualizar',aba:LED_AB,id,campos:c});
-    else { const baixa=$('#lBx')&&$('#lBx').checked;
+    else { $('#lSv').disabled=true;const baixa=$('#lBx')&&$('#lBx').checked;const il=pd?null:(ilumPorTag(c['Refletor (identificação)'])||(pre.ilum&&c['Refletor (identificação)']===(il0&&il0.tag)?ilumAcha(pre.ilum.id,pre.ilum.l):null));let ilT='';
+      if(il){ilT=ilumTempo(il.l,d);if(ilT)c['Observação']=['Ficou '+ilT+' com defeito (desde '+ilumData(il.l.desde)+')',c['Observação']].filter(Boolean).join(' · ');if(ilumRuim(il.l.st))c['Status']='Concluída';pre._t=ilT;}
       if(pd){const av='Avisado por '+(v(a,pd,'Respons')||'—')+' em '+br(v(a,pd,'Data'));c['Observação']=[c['Observação'],c['Observação'].indexOf('Avisado por')<0?av:''].filter(Boolean).join(' · ');c['Status']='Concluída';await enfileira({tipo:'atualizar',aba:LED_AB,id:String(pre.pend),campos:c});}
       else{c.ID='LED'+String(Date.now()).slice(-6); await enfileira({tipo:'incluir',aba:LED_AB,campos:c});}
+      if(il)await ilumTrocada(il,d,c['Potência (W)']);
       const pc=pecaDoModelo(c['Modelo instalado']);if(pc&&baixa)await enfileira({tipo:'somar',aba:'Peças',id:String(pc[0]),campos:{'Estoque atual':-c.Qtd}});
       const pt=c['Modelo instalado']?pontos().find(x=>x.id.toUpperCase()===c['Refletor (identificação)'].toUpperCase()):null;
       if(pt&&(pt.modelo!==c['Modelo instalado']||(c['Potência (W)']&&String(pt.pot)!==c['Potência (W)']))){const cp={'Modelo':c['Modelo instalado']};if(c['Potência (W)'])cp['Potência (W)']=c['Potência (W)'];await enfileira({tipo:'atualizar',aba:PT_AB,id:pt.id,campos:cp});} }
-    toast((pd?'Pendência concluída · troca registrada em ':'Troca registrada em ')+mesNome(c['Mês']));fecha();if($('#mapV')&&!$('#mapV').hidden){mapaDesenha();if(pre.ponto)detPonto(pre.ponto);return;}S.chip=mesNome(c['Mês']);render();
+    toast((pd?'Pendência concluída · troca registrada em ':'Troca registrada em ')+mesNome(c['Mês'])+(pre._t?' · ficou '+pre._t+' com defeito':''));fecha();if($('#ilumV')){render();ilumMudou();return;}if($('#mapV')&&!$('#mapV').hidden){mapaDesenha();if(pre.ponto)detPonto(pre.ponto);return;}S.chip=mesNome(c['Mês']);render();
   };
 }
 function pdfLed(mes,L){
@@ -2025,6 +2033,77 @@ function pdfLed(mes,L){
   pdfAbrir('Refletores_LED_'+mes.replace('/','_'));
 }
 
+
+/* ================= MAPA DE ILUMINAÇÃO DO ABATE (planta, perfilados, lâmpadas, circuitos) =================
+ * A tela fica em iluminacao/ e conversa com o app por window.PCM_ILUM.
+ * Cada item do mapa é uma linha da aba "Pontos iluminação" com Mapa = ABATE e os dados em JSON na coluna Observação.
+ * A planta NÃO fica no código: está no Drive, na pasta dos manuais (_planta_iluminacao_abate.pdf), e só chega a quem está logado.
+ * Lâmpada com defeito = alarme da equipe; o tempo parado entra no registro da troca. Desativada não alarma nem conta tempo.
+ */
+const IL_MP='ABATE',IL_ARQ='_planta_iluminacao_abate';
+const IL_PAV={sup:'superior',inf:'inferior'},IL_ST={ok:'Funcionando',queimada:'Queimada',piscando:'Piscando',falta:'Sem lâmpada',desativada:'Desativada'},IL_MOT={queimada:'Queimado',piscando:'Oscilando / piscando',falta:'Outro'};
+const ilumRuim=st=>!!IL_MOT[st];
+let _ilM={};
+function ilumItens(){if(!S.d||!S.d.abas)return [];const a=aba(PT_AB);if(_ilM.d===S.d&&_ilM.v===_eqVer&&_ilM.a===a)return _ilM.L;
+  const vi=new Set(),L=[];a.linhas.forEach(r=>{if(v(a,r,'Mapa')!==IL_MP)return;const id=String(r[0]);if(vi.has(id))return;try{const o=JSON.parse(v(a,r,'Observação'));if(!o||!o.k)return;o.id=id;vi.add(id);L.push(o);}catch(e){}});
+  _ilM={d:S.d,v:_eqVer,a,L};return L;}
+function ilumLamps(){const R=[];ilumItens().forEach(o=>{const setor='Abate · piso '+(IL_PAV[o.pav]||'');if(o.k==='perf')(o.lamps||[]).forEach(l=>R.push({o,l,setor,tag:o.nome+'/L'+String(l.n).padStart(2,'0')}));else if(o.k==='lamp')R.push({o,l:o,setor,tag:o.nome});});return R;}
+function ilumDefeitos(){return ilumLamps().filter(x=>ilumRuim(x.l.st)).sort((a,b)=>(a.l.desde||0)-(b.l.desde||0));}
+function ilumAcha(id,l){return ilumLamps().find(x=>x.o.id===id&&(l?x.l.id===l:x.l===x.o))||null;}
+function ilumPorTag(t){t=String(t||'').trim().toUpperCase();return t?ilumLamps().find(x=>x.tag.toUpperCase()===t)||null:null;}
+function ilumDur(ms){const p=(n,x)=>n+' '+x+(n===1?'':'s');const h=Math.floor(Math.max(0,ms)/36e5),d=Math.floor(h/24);return h<1?p(Math.floor(Math.max(0,ms)/6e4),'minuto'):d<1?p(h,'hora'):p(d,'dia')+(h%24?' e '+(h%24)+' h':'');}
+const ilumData=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+/* fim do defeito: agora, ou o meio-dia da data informada quando a troca foi em outro dia */
+function ilumFim(l,dia){const t=!dia||dia===hoje()?Date.now():new Date(dia+'T12:00:00').getTime();return Math.max(l.desde||0,Math.min(Date.now(),t));}
+function ilumTempo(l,dia){return ilumRuim(l.st)&&l.desde?ilumDur(ilumFim(l,dia)-l.desde):'';}
+/* L: [[id, item | null], …]; item novo entra em lote */
+async function ilumGrava(L){
+  if(!podeLancar())throw new Error('Seu usuário é só de consulta');
+  const a=aba(PT_AB),tem=new Set(a.linhas.map(r=>String(r[0]))),novos=[];
+  for(const [id,o] of L){
+    if(!o){if(tem.has(id))await enfileira({tipo:'excluir',aba:PT_AB,id,admin:true});continue;}
+    const c={'Região':o.pav?'Abate · piso '+IL_PAV[o.pav]:'','Descrição':o.nome||'','Observação':JSON.stringify(o)};
+    if(tem.has(id))await enfileira({tipo:'atualizar',aba:PT_AB,id,campos:c});
+    else novos.push(Object.assign({ID:id,Mapa:IL_MP,Ativo:'Sim'},c));
+  }
+  if(!novos.length)return;if(!isAdm())throw new Error('Só o administrador cria itens no mapa');
+  for(let i=0;i<novos.length;i+=60)await enfileira({tipo:'incluirLote',aba:PT_AB,linhas:novos.slice(i,i+60),admin:true});
+}
+async function ilumTrocada(x,dia,w){const at=ilumAcha(x.o.id,x.l===x.o?'':x.l.id);if(!at)return;const l=at.l,fim=ilumFim(l,dia),de=ilumRuim(l.st)&&l.desde?l.desde:fim;
+  const nl=Object.assign({},l,{st:'ok',desde:null,hist:(l.hist||[]).concat({st:ilumRuim(l.st)?l.st:'ok',de,ate:fim}).slice(-30)});if(w)nl.w=String(w);
+  await ilumGrava([[at.o.id,at.l===at.o?nl:Object.assign({},at.o,{lamps:at.o.lamps.map(y=>y.id===l.id?nl:y)})]]);}
+function cardIlum(x){const t=x.l.desde,d=t?Math.floor((Date.now()-t)/864e5):0;return '<button class="card" data-il="'+esc(x.o.id)+'|'+(x.l===x.o?'':esc(x.l.id))+'"><div class="ci"><div class="cd">💡 '+esc(x.tag)+'</div><div class="cm">'+esc(IL_ST[x.l.st])+' · '+esc(x.setor)+(t?' · desde '+esc(ilumData(t)):'')+'</div>'+(x.l.obs?'<div class="cm">'+esc(x.l.obs)+'</div>':'')+'</div><div class="rt"><span class="tag '+(d>=2?'c':'w')+'">'+(t?'há '+ilumDur(Date.now()-t):'sem data')+'</span></div></button>';}
+function detIlum(id,l){const x=ilumAcha(id,l);if(!x)return;const t=x.l.desde;
+  abre('<div class="ph"><b>💡 Lâmpada '+esc(x.tag)+'</b><button class="lnk" data-x>Fechar</button></div><div class="kv"><b>Situação</b><span>'+esc(IL_ST[x.l.st])+'</span><b>Local</b><span>'+esc(x.setor)+'</span>'+(t?'<b>Com defeito</b><span>há '+esc(ilumDur(Date.now()-t))+', desde '+esc(ilumData(t))+'</span>':'')+(x.l.tipo?'<b>Tipo</b><span>'+esc(x.l.tipo)+'</span>':'')+(x.l.w?'<b>Potência</b><span>'+esc(x.l.w)+' W</span>':'')+(x.l.circ||x.o.circ?'<b>Circuito</b><span>'+esc(x.l.circ||x.o.circ)+'</span>':'')+(x.l.obs?'<b>Obs.</b><span>'+esc(x.l.obs)+'</span>':'')+'</div><div class="btns">'+(podeLancar()?'<button class="btn p" id="ilOk">✅ Registrar troca</button>':'')+'<button class="btn" id="ilMp">🗺️ Ver no mapa</button></div>');
+  if($('#ilOk'))$('#ilOk').onclick=()=>formLed(null,{ilum:{id,l}});$('#ilMp').onclick=()=>{fecha();abreIlum({id,l});};}
+/* alarme: aparece ao abrir o app e quando chega defeito novo; volta todo dia até a troca */
+function ilumAlarme(){try{
+  const D=ilumDefeitos();let el=$('#ilAl');if(!D.length||!S.user){if(el)el.remove();return;}
+  const vi=ls.get('pcm2_ilvistos')||{},k=x=>x.o.id+'|'+x.l.id+'|'+(x.l.desde||0),N=D.filter(x=>vi[k(x)]!==hoje());if(!N.length){if(el)el.remove();return;}
+  const novo=!el;if(!el){el=document.createElement('div');el.id='ilAl';el.setAttribute('role','alert');document.body.appendChild(el);}
+  const marca=()=>{const o={};D.forEach(x=>o[k(x)]=hoje());ls.set('pcm2_ilvistos',o);el.remove();};
+  el.innerHTML='<b>🚨 '+(D.length===1?'1 lâmpada com defeito':D.length+' lâmpadas com defeito')+'</b><div class="il">'+D.slice(0,3).map(x=>esc(x.tag)+(x.l.desde?', há '+esc(ilumDur(Date.now()-x.l.desde)):'')).join('<br>')+(D.length>3?'<br>e mais '+(D.length-3):'')+'</div><div class="btns"><button class="btn" id="ilVer">Ver e trocar</button><button class="btn v" id="ilCi">Ciente</button></div>';
+  $('#ilCi').onclick=marca;$('#ilVer').onclick=()=>{marca();S.tab='led';S.chip='';S.q='';$('#q').value='';scrollTo(0,0);render();};
+  if(novo)try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
+}catch(e){}}
+let _ilF=null,_ilD=null,_ilFoco=null,_ilP=null;
+function ilumMudou(){ilumAlarme();if(_ilF)try{_ilF();}catch(e){}}
+async function ilumPlanta(prog){if(_ilP)return _ilP;let L=await manLista(),m=L.find(x=>x.nome===IL_ARQ);if(!m&&navigator.onLine){L=await manLista(true);m=L.find(x=>x.nome===IL_ARQ);}
+  if(!m)throw new Error(navigator.onLine?'A planta ainda não chegou do Drive. Tente de novo em 10 minutos.':'Sem internet. Abra o mapa uma vez com internet para ele ficar guardado no celular.');
+  const b=await manBytes(m,prog||(()=>{})),t=new TextDecoder('latin1').decode(b),i=t.indexOf('PLANTA_INI'),f=t.lastIndexOf('PLANTA_FIM');if(i<0||f<0)throw new Error('O arquivo da planta está incompleto.');
+  return JSON.parse(t.slice(i+10,f));}
+async function abreIlum(foco){if($('#ilumV'))return;_ilFoco=foco||null;
+  const el=document.createElement('div');el.id='ilumV';el.className='esqv';el.innerHTML='<iframe src="iluminacao/" title="Mapa de iluminação"></iframe>';el.style.zoom=1/(parseFloat(getComputedStyle(document.documentElement).zoom)||1);document.body.appendChild(el);document.body.classList.add('mapon');}
+function ilumFecha(guarda){const el=$('#ilumV');if(!el)return;const some=()=>{el.remove();document.body.classList.remove('mapon');_ilF=_ilD=null;};if(guarda&&_ilD)Promise.resolve(_ilD()).then(some,some);else some();if(!guarda){render();ilumAlarme();}}
+window.PCM_ILUM={
+  ed:()=>isAdm()&&podeLancar(),marca:()=>!!podeLancar(),planta:ilumPlanta,itens:ilumItens,grava:ilumGrava,
+  estado:()=>({fila:S.fila,online:navigator.onLine}),foco:()=>_ilFoco,ouvir:(f,d)=>{_ilF=f;_ilD=d;},fecha:()=>ilumFecha(),
+  troca:(id,l)=>formLed(null,{ilum:{id,l}}),
+  semeia:async L=>{if(!navigator.onLine)throw new Error('Precisa de internet para carregar o mapa.');while(S.sync)await new Promise(k=>setTimeout(k,300));await baixaDados();if(!ilumItens().length)await ilumGrava(L.map(o=>[o.id,o]));}
+};
+/* ao voltar para o app, busca o que a equipe lançou (no máximo a cada 5 minutos) para o alarme chegar */
+function ilumBusca(){if(document.hidden||!navigator.onLine||!S.user||!S.d||S.sync||!$('#sheet').hidden||Date.now()-(ls.get('pcm2_sync')||0)<3e5)return;sincroniza(true);}
+document.addEventListener('visibilitychange',ilumBusca);setInterval(ilumBusca,6e4);
 
 /* ================= MAPA DE ILUMINAÇÃO (planta da evisceração, pontos de refletores) ================= */
 const PT_AB='Pontos iluminação';
@@ -2058,7 +2137,7 @@ function escolheModelo(alvo){
 function campoModelo(id,val,rot){return '<label>'+rot+'</label><div style="display:flex;gap:8px"><input id="'+id+'" class="f" list="dl'+id+'" value="'+esc(val||'')+'" placeholder="Escolha na lista de peças" style="flex:1"><button type="button" class="btn" id="'+id+'B" style="white-space:nowrap">🔎 Peças</button></div><datalist id="dl'+id+'">'+modelosUsados().map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>';}
 function ligaModelo(id,potInp,depois){const inp=$('#'+id);const ap=()=>{const p=potDoModelo(inp.value);if(p&&potInp)potInp.value=p;if(depois)depois();};inp.addEventListener('change',ap);inp.addEventListener('input',()=>{if(depois)depois();});$('#'+id+'B').onclick=()=>escolheModelo(inp);}
 function pfc(x){const n=parseFloat(String(x==null?'':x).trim().replace(',','.'));return isNaN(n)?50:Math.max(0,Math.min(100,n));}
-function pontos(){const a=aba(PT_AB);return a.linhas.map(r=>({id:String(r[0]),mapa:v(a,r,'Mapa')||'EVISC',reg:v(a,r,'Região'),desc:v(a,r,'Descrição'),x:pfc(v(a,r,'X')),y:pfc(v(a,r,'Y')),pot:v(a,r,'Potência'),qtd:v(a,r,'Qtd')||'1',ativo:!/^n/i.test(v(a,r,'Ativo')||'Sim'),obs:v(a,r,'Observação'),modelo:v(a,r,'Modelo'),r}));}
+function pontos(){const a=aba(PT_AB);return a.linhas.filter(r=>v(a,r,'Mapa')!==IL_MP).map(r=>({id:String(r[0]),mapa:v(a,r,'Mapa')||'EVISC',reg:v(a,r,'Região'),desc:v(a,r,'Descrição'),x:pfc(v(a,r,'X')),y:pfc(v(a,r,'Y')),pot:v(a,r,'Potência'),qtd:v(a,r,'Qtd')||'1',ativo:!/^n/i.test(v(a,r,'Ativo')||'Sim'),obs:v(a,r,'Observação'),modelo:v(a,r,'Modelo'),r}));}
 function trocasDe(id,dias){const a=aba(LED_AB);const lim=dias>0?addDias(hoje(),-dias):'';return a.linhas.filter(r=>!ledPend(a,r)&&String(v(a,r,'Refletor')).trim().toUpperCase()===String(id).toUpperCase()&&(!lim||isoDe(v(a,r,'Data'))>=lim));}
 function qtdTrocas(L){const a=aba(LED_AB);return L.reduce((s_,r)=>s_+(num(v(a,r,'Qtd'))||1),0);}
 function tarefaPonto(id){const a=aba(MN);return a.linhas.find(r=>norm(v(a,r,'Equipamento'))==='iluminacao'&&new RegExp('\\b'+id+'\\b','i').test(v(a,r,'Tarefa')));}
