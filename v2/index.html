@@ -1010,7 +1010,7 @@ function relManut(mes,rg,semF){const FR=semF?(()=>''):fotosRel;
   const ltot=LL.reduce((s,r)=>s+(num(v(la,r,'Qtd'))||1),0);
   const titL='<h2 class="rl-h2" style="border-color:#B7791F">Troca de refletores LED · '+LL.length+' registro'+(LL.length===1?'':'s')+' · '+ltot+' refletor'+(ltot===1?'':'es')+'</h2>';
   h+=(LL.length?LL.map(r=>'<div class="rl-it rl-led" style="border-left-color:#B7791F"><div class="rl-hd"><div class="rl-eq">'+esc(br(v(la,r,'Data')))+' · '+esc(v(la,r,'Setor'))+'</div><div class="rl-bd"><span class="rl-tg">'+esc(v(la,r,'Qtd')||'1')+'× '+esc(v(la,r,'Potência'))+' W</span>'+(v(la,r,'Motivo')?'<span class="rl-tg">'+esc(v(la,r,'Motivo'))+'</span>':'')+'</div></div>'+
-      '<div class="rl-sub">Responsável: <b>'+esc(v(la,r,'Respons')||'—')+'</b></div><table class="rl-kv"><tr><th>Refletor instalado</th><td>'+ledRefHtml(la,r)+'</td></tr>'+(v(la,r,'Observ')?'<tr><th>Observação</th><td>'+txt(v(la,r,'Observ'))+'</td></tr>':'')+'</table>'+(semF&&nF(LED_AB,r)?'<div class="rl-sub" style="margin-top:5px">📷 '+nF(LED_AB,r)+' foto(s) desta troca no app (PDF com fotos)</div>':'')+FR(LED_AB,la,r,'')+'</div>').map((x,ix)=>ix?x:'<div class="rl-keep">'+titL+x+'</div>').join(''):titL+'<p>Nenhuma troca de LED neste período.</p>');
+      '<div class="rl-sub">Responsável: <b>'+esc(v(la,r,'Respons')||'—')+'</b></div><table class="rl-kv"><tr><th>Refletor instalado</th><td>'+ledRefHtml(la,r)+'</td></tr>'+(garIso(la,r)?'<tr><th>Garantia até</th><td>'+esc(br(garIso(la,r)))+(num(v(la,r,'Garantia (meses)'))?' ('+esc(num(v(la,r,'Garantia (meses)')))+' meses)':'')+'</td></tr>':'')+(v(la,r,'Observ')?'<tr><th>Observação</th><td>'+txt(v(la,r,'Observ'))+'</td></tr>':'')+'</table>'+(semF&&nF(LED_AB,r)?'<div class="rl-sub" style="margin-top:5px">📷 '+nF(LED_AB,r)+' foto(s) desta troca no app (PDF com fotos)</div>':'')+FR(LED_AB,la,r,'')+'</div>').map((x,ix)=>ix?x:'<div class="rl-keep">'+titL+x+'</div>').join(''):titL+'<p>Nenhuma troca de LED neste período.</p>');
   h+='<div class="ass">'+['Supervisor de Manutenção','Luiz','Cláudio'].map(n=>'<div>'+n+'<small>Data: ____/____/________</small></div>').join('')+'</div>';
   return {html:h,n:L.length+LL.length};
 }
@@ -1901,6 +1901,12 @@ const mesDe=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})/)||String(d||'').m
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const mesNome=m=>{const p=String(m).split('-');return p.length===2?MESES[+p[1]-1]+'/'+p[0]:m;};
 function ledPend(a,r){return /^pend/i.test(String(v(a,r,'Status')||'').trim());}
+/* garantia do fabricante do refletor trocado */
+function garAte(dIso,m){m=num(m);if(!m||!/^\d{4}-\d{2}-\d{2}/.test(dIso||''))return '';const d=new Date(dIso.slice(0,10)+'T12:00:00');d.setMonth(d.getMonth()+m);return d.toISOString().slice(0,10);}
+function garIso(a,r){const g=String(v(a,r,'Garantia até')||'').trim();if(!g)return '';const m=g.match(/^(\d{2})\/(\d{2})\/(\d{4})/);return m?m[3]+'-'+m[2]+'-'+m[1]:g.slice(0,10);}
+function garTxt(a,r){const g=garIso(a,r);if(!g)return '';const dd=g.slice(8,10)+'/'+g.slice(5,7)+'/'+g.slice(0,4);return g>=hoje()?'🛡️ garantia até '+dd:'garantia vencida em '+dd;}
+function garMesesDoModelo(md){const pc=pecaDoModelo(md);if(pc){const pa=aba('Peças');const x=v(pa,pc,'Garantia');if(num(x))return String(num(x));const m=String(v(pa,pc,'Observação')||'').match(/garantia\s*(?:de\s*)?(\d+)\s*(anos?|meses|m[eê]s)/i);if(m)return String(/^ano/i.test(m[2])?+m[1]*12:+m[1]);}const a=aba(LED_AB);const r=a.linhas.slice().reverse().find(x=>String(v(a,x,'Modelo instalado')).trim()===String(md||'').trim()&&num(v(a,x,'Garantia (meses)')));return r?String(num(v(a,r,'Garantia (meses)'))):'';}
+function garDoPonto(tag){tag=String(tag||'').trim().toUpperCase();if(!tag)return null;const a=aba(LED_AB);const L=a.linhas.filter(x=>String(v(a,x,'Refletor')).trim().toUpperCase()===tag&&garIso(a,x)>=hoje());if(!L.length)return null;L.sort((x,y)=>String(isoDe(v(a,y,'Data'))).localeCompare(String(isoDe(v(a,x,'Data')))));return {r:L[0],a};}
 function ledMesDa(a,r){return ledPend(a,r)?'':(v(a,r,'Mês')||mesDe(v(a,r,'Data')));}
 function ledPendentes(){const a=aba(LED_AB);return a.linhas.filter(r=>ledPend(a,r));}
 function diasDesde(d){const i=isoDe(d);return i?Math.max(0,difDias(i,hoje())):0;}
@@ -1956,7 +1962,7 @@ function lLed(V){
   V.innerHTML='<button class="aviso" id="ledMapa" style="background:var(--sf);color:inherit;border-color:var(--ln)">🗺️<span><b style="color:var(--ac)">Mapa de iluminação</b> — planta do abate com perfilados, lâmpadas e circuitos. Lâmpada marcada com defeito avisa a equipe.</span></button><div id="ledPush"></div>'+blocoPend()+'<div class="sum"><div><b>'+tot+'</b><span>refletores trocados</span></div><div><b>'+L.length+'</b><span>registros</span></div><div><b>'+Object.keys(set).length+'</b><span>setores</span></div></div>'+
     (L.length?'<div class="note">'+Object.keys(set).sort().map(k=>esc(k)+': '+set[k]).join(' · ')+'</div>':'')+
     '<div class="bar"><span>'+esc(sel)+'</span>'+(L.length?'<button class="lnk" id="ledPdf">PDF do mês</button>':'')+'</div>'+
-    (L.length?'<div class="list">'+recentes(a,L).map(r=>'<button class="card" data-l="'+esc(r[0])+'"><div class="ci"><div class="cd">'+esc(v(a,r,'Setor'))+(v(a,r,'Refletor')?' · '+esc(v(a,r,'Refletor')):'')+'</div><div class="cm">'+esc(br(v(a,r,'Data')))+' · '+esc(v(a,r,'Motivo'))+(v(a,r,'Potência')?' · '+esc(v(a,r,'Potência'))+' W':'')+'</div><div class="cm">'+esc(v(a,r,'Respons'))+(v(a,r,'Modelo')?' · '+esc(v(a,r,'Modelo')):'')+'</div>'+(m=>m?'<div class="cm">⏱️ '+esc(m[0])+'</div>':'')(String(v(a,r,'Observação')||'').match(/Ficou .+? com defeito/))+'</div><div class="rt">'+esc(v(a,r,'Qtd')||'1')+'<div class="cm">un</div></div></button>').join('')+'</div>':'<div class="empty">Nenhuma troca registrada em '+esc(sel)+'.<br>Toque em <b>+ Troca</b>.</div>');
+    (L.length?'<div class="list">'+recentes(a,L).map(r=>'<button class="card" data-l="'+esc(r[0])+'"><div class="ci"><div class="cd">'+esc(v(a,r,'Setor'))+(v(a,r,'Refletor')?' · '+esc(v(a,r,'Refletor')):'')+'</div><div class="cm">'+esc(br(v(a,r,'Data')))+' · '+esc(v(a,r,'Motivo'))+(v(a,r,'Potência')?' · '+esc(v(a,r,'Potência'))+' W':'')+'</div><div class="cm">'+esc(v(a,r,'Respons'))+(v(a,r,'Modelo')?' · '+esc(v(a,r,'Modelo')):'')+'</div>'+(m=>m?'<div class="cm">⏱️ '+esc(m[0])+'</div>':'')(String(v(a,r,'Observação')||'').match(/Ficou .+? com defeito/))+(garTxt(a,r)?'<div class="cm">'+esc(garTxt(a,r))+'</div>':'')+'</div><div class="rt">'+esc(v(a,r,'Qtd')||'1')+'<div class="cm">un</div></div></button>').join('')+'</div>':'<div class="empty">Nenhuma troca registrada em '+esc(sel)+'.<br>Toque em <b>+ Troca</b>.</div>');
   V.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>formLed(b.dataset.l));$('#ledMapa').onclick=()=>abreIlum();pushCaixa($('#ledPush'),true);ligaPend(V);
   const pb=$('#ledPdf');if(pb)pb.onclick=()=>pdfLed(sel,L);
 }
@@ -1973,6 +1979,7 @@ function formLed(id,pre){pre=pre||{};
     '<label>Setor / local</label><input id="lS" class="f" list="dlLS" value="'+esc(g('Setor'))+'" placeholder="ex.: Sala de abate – teto"><datalist id="dlLS">'+setores.map(e=>'<option value="'+esc(e)+'">').join('')+'</datalist>'+
     '<div class="two"><div><label>Refletor (ponto no mapa)</label><input id="lR" class="f" list="dlLR" value="'+esc(g('Refletor')||pre.ponto||'')+'" placeholder="ex.: PS-03/L05"><datalist id="dlLR">'+pontos().map(p=>'<option value="'+esc(p.id)+'">'+esc(p.reg+(p.desc?' · '+p.desc:''))+'</option>').join('')+'</datalist></div><div><label>Potência (W)</label><input id="lP" class="f" inputmode="numeric" value="'+esc(g('Potência'))+'"></div></div>'+
     campoModelo('lMd',g('Modelo'),'Modelo novo instalado')+
+    '<div class="two"><div><label>Garantia do fabricante (meses)</label><input id="lGm" class="f" inputmode="numeric" value="'+esc(r?g('Garantia (meses)'):'')+'" placeholder="ex.: 24"></div><div><label>Garantia até</label><input id="lGa" class="f" disabled value=""></div></div>'+
     (r?'':'<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="lBx"> <span id="lBxT">Dar baixa no estoque do modelo</span></label>')+
     '<label>Motivo</label><select id="lM" class="f">'+['Queimado','Oscilando / piscando','Dano físico','Infiltração / umidade','Preventiva','Outro'].map(o=>'<option'+(g('Motivo')===o?' selected':'')+'>'+o+'</option>').join('')+'</select>'+
     '<label>Observação</label><input id="lO" class="f" value="'+esc(g('Observação'))+'">'+campoResp('lRs',r?g('Responsável'):null)+
@@ -1984,10 +1991,19 @@ function formLed(id,pre){pre=pre||{};
   {const bx=()=>{const cb=$('#lBx');if(!cb)return;const pc=pecaDoModelo($('#lMd').value);const pa=aba('Peças');cb.disabled=!pc;if(!pc)cb.checked=false;else if(!cb.dataset.t)cb.checked=num(v(pa,pc,'Estoque atual'))>0;$('#lBxT').textContent=pc?'Dar baixa de '+(num($('#lQ').value)||1)+' no estoque de '+pc[0]+' (estoque atual: '+(v(pa,pc,'Estoque atual')||'0')+')':'Dar baixa no estoque (escolha um modelo da lista de peças)';};
    ligaModelo('lMd',$('#lP'),bx);$('#lQ').addEventListener('input',bx);if($('#lBx'))$('#lBx').onclick=()=>{$('#lBx').dataset.t=1;};
    if(!r&&!$('#lMd').value){const U=modelosUsados();if(U.length===1){$('#lMd').value=U[0];$('#lMd').dispatchEvent(new Event('change'));}}bx();}
+  {const ga=()=>{const x=garAte($('#lD').value||hoje(),$('#lGm').value);$('#lGa').value=x?br(x):'';
+     let e=$('#lVu');const pc=pecaDoModelo($('#lMd').value),h=pc?num(v(aba('Peças'),pc,'Vida útil')):0;
+     if(!h){if(e)e.remove();return;}if(!e){e=document.createElement('div');e.className='note';e.id='lVu';$('#lGa').closest('.two').after(e);}
+     e.textContent='💡 Vida útil do LED: '+h.toLocaleString('pt-BR')+' h (≈ '+(h/8760).toLocaleString('pt-BR',{maximumFractionDigits:1})+' anos ligado 24 h por dia).';};
+   const dm=()=>{if(!$('#lGm').dataset.t){const m=garMesesDoModelo($('#lMd').value);if(m)$('#lGm').value=m;}ga();};
+   $('#lGm').addEventListener('input',()=>{$('#lGm').dataset.t=1;ga();});$('#lD').addEventListener('change',ga);$('#lMd').addEventListener('change',dm);if(!r&&!$('#lGm').value)dm();else ga();
+   const gv=()=>{const e=$('#lGv');if(e)e.remove();if(r)return;const x=garDoPonto($('#lR').value);if(!x)return;const n=document.createElement('div');n.className='box';n.id='lGv';n.style.cssText='margin:8px 0;border-color:var(--wa)';
+     n.innerHTML='<b>🛡️ Este refletor ainda está na garantia</b><div class="note">Trocado em '+esc(br(v(x.a,x.r,'Data')))+' ('+esc(v(x.a,x.r,'Modelo instalado')||'modelo não informado')+'), garantia até '+esc(br(garIso(x.a,x.r)))+'. Vale acionar o fabricante antes de usar um novo.</div>';$('#lR').closest('.two').after(n);};
+   $('#lR').addEventListener('change',gv);gv();}
   const ld=$('#lDl');if(ld)ld.onclick=()=>excluirLinha(LED_AB,r,'a troca '+id);
   $('#lSv').onclick=async()=>{
     const d=$('#lD').value||hoje();
-    const c={'Data da troca':d,'Mês':d.slice(0,7),'Setor / local':$('#lS').value.trim(),'Refletor (identificação)':$('#lR').value.trim(),'Potência (W)':$('#lP').value.trim(),'Qtd':num($('#lQ').value)||1,'Motivo':$('#lM').value,'Observação':$('#lO').value.trim(),'Modelo instalado':$('#lMd').value.trim(),'Responsável':valResp('lRs')};
+    const c={'Data da troca':d,'Mês':d.slice(0,7),'Setor / local':$('#lS').value.trim(),'Refletor (identificação)':$('#lR').value.trim(),'Potência (W)':$('#lP').value.trim(),'Qtd':num($('#lQ').value)||1,'Motivo':$('#lM').value,'Observação':$('#lO').value.trim(),'Modelo instalado':$('#lMd').value.trim(),'Responsável':valResp('lRs')};{const gm=num($('#lGm').value);c['Garantia (meses)']=gm||'';c['Garantia até']=gm?garAte(d,gm):'';}
     if(!c['Setor / local']){toast('Informe o setor / local');return;}
     if(r) await enfileira({tipo:'atualizar',aba:LED_AB,id,campos:c});
     else { $('#lSv').disabled=true;const baixa=$('#lBx')&&$('#lBx').checked;const il=ilumPorTag(c['Refletor (identificação)']);let ilT='';
@@ -2002,8 +2018,8 @@ function formLed(id,pre){pre=pre||{};
 function pdfLed(mes,L){
   const a=aba(LED_AB);const tot=L.reduce((s,r)=>s+(num(v(a,r,'Qtd'))||1),0);
   $('#print').innerHTML='<h1>Troca de refletores LED · '+esc(mes)+'</h1><div class="meta">PCM · '+L.length+' registros · '+tot+' refletores · emitido em '+esc(new Date().toLocaleString('pt-BR'))+'</div>'+
-    '<table><thead><tr><th>Data</th><th>Setor / local</th><th>Refletor</th><th>W</th><th>Qtd</th><th>Motivo</th><th>Responsável</th><th>Obs.</th></tr></thead><tbody>'+
-    L.map(r=>'<tr><td>'+esc(br(v(a,r,'Data')))+'</td><td>'+esc(v(a,r,'Setor'))+'</td><td>'+ledRefHtml(a,r)+'</td><td>'+esc(v(a,r,'Potência'))+'</td><td>'+esc(v(a,r,'Qtd'))+'</td><td>'+esc(v(a,r,'Motivo'))+'</td><td>'+esc(v(a,r,'Respons'))+'</td><td>'+esc(v(a,r,'Observ'))+'</td></tr>').join('')+'</tbody></table>';
+    '<table><thead><tr><th>Data</th><th>Setor / local</th><th>Refletor</th><th>W</th><th>Qtd</th><th>Motivo</th><th>Responsável</th><th>Garantia até</th><th>Obs.</th></tr></thead><tbody>'+
+    L.map(r=>'<tr><td>'+esc(br(v(a,r,'Data')))+'</td><td>'+esc(v(a,r,'Setor'))+'</td><td>'+ledRefHtml(a,r)+'</td><td>'+esc(v(a,r,'Potência'))+'</td><td>'+esc(v(a,r,'Qtd'))+'</td><td>'+esc(v(a,r,'Motivo'))+'</td><td>'+esc(v(a,r,'Respons'))+'</td><td>'+esc(garIso(a,r)?br(garIso(a,r)):'—')+'</td><td>'+esc(v(a,r,'Observ'))+'</td></tr>').join('')+'</tbody></table>';
   pdfAbrir('Refletores_LED_'+mes.replace('/','_'));
 }
 

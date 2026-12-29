@@ -341,7 +341,7 @@ async def principal():
         # ---------------- 7b. mapa de iluminação do abate ----------------
         try:
             srv = Srv(); srv.A['Pontos iluminação'].update(cab=['ID', 'Mapa', 'Região', 'Descrição', 'X (%)', 'Y (%)', 'Potência (W)', 'Qtd', 'Ativo', 'Observação', 'Modelo'])
-            srv.A['Refletores LED'].update(cab=['ID', 'Data da troca', 'Mês', 'Setor / local', 'Refletor (identificação)', 'Potência (W)', 'Qtd', 'Motivo', 'Responsável', 'Observação', 'Modelo instalado', 'Status'])
+            srv.A['Refletores LED'].update(cab=['ID', 'Data da troca', 'Mês', 'Setor / local', 'Refletor (identificação)', 'Potência (W)', 'Qtd', 'Motivo', 'Responsável', 'Observação', 'Modelo instalado', 'Status', 'Garantia (meses)', 'Garantia até'])
             PT = lambda: {r[0]: json.loads(r[9]) for r in srv.A['Pontos iluminação']['linhas'] if r[1] == 'ABATE'}
             ctx, pg, errs = await sessao(b, srv, sw=False)
             foto = lambda n: pg.screenshot(path=os.path.join(os.path.dirname(DADOS), n))
@@ -357,6 +357,15 @@ async def principal():
             reg('Mapa: lâmpada criada no piso inferior é gravada', len(N) == 1 and N[0]['nome'] == 'LI-01', str([o['nome'] for o in N]))
             await f.locator('#df').click(); await pg.wait_for_timeout(4500)
             st = [o for o in PT().values() if o.get('pav') == 'inf'][0]
+            # nome de sala na planta
+            try:
+                await f.locator('#t-sala').click(); await f.locator('#cv').click(position={'x': 120, 'y': 470}); await pg.wait_for_timeout(400)
+                await f.locator('#f-nome').fill('Sala de aventais'); await f.locator('#f-nome').dispatch_event('change'); await pg.wait_for_timeout(4000)
+                SL = [o for o in PT().values() if o.get('k') == 'sala']
+                reg('Mapa: nome de sala é gravado na planta', len(SL) == 1 and SL[0]['nome'] == 'Sala de aventais' and SL[0]['pav'] == 'inf', str([o.get('nome') for o in SL]))
+                await foto('mapa_sala.png')
+            except Exception as e:
+                reg('Mapa: nome de sala', False, str(e).split('Call log')[0][:160])
             await f.locator('#fx').click(); await pg.wait_for_timeout(800)
             al = await pg.text_content('#ilAl'); await foto('mapa3.png')
             reg('Mapa: defeito gera alarme para a equipe', st['st'] == 'queimada' and st['desde'] and 'com defeito' in al and 'LI-01' in al or '5 lâmpadas' in al, al[:90])
@@ -370,9 +379,14 @@ async def principal():
             await pg.locator('.card', has_text='LI-01').click(); await pg.click('#ilMp')
             f = pg.frame_locator('#ilumV iframe'); await f.locator('#df').wait_for(timeout=40000); await pg.wait_for_timeout(1200); await foto('mapa5.png')
             tb = await f.locator('#tb').is_visible(); await f.locator('#df').click(); await pg.wait_for_timeout(500); await foto('mapa6.png')
+            gpre = await pg.input_value('#lGm')
+            reg('Garantia do refletor vem da peça cadastrada (Zagonel: 3 anos = 36 meses)', gpre == '36', f'campo veio com: {gpre!r}')
+            gm0 = await pg.input_value('#lGm'); gat = await pg.input_value('#lGa'); vu = await pg.locator('#lVu').count()
             await pg.click('#lSv'); await pg.wait_for_timeout(2500); await foto('mapa7.png')
             L = [r for r in srv.A['Refletores LED']['linhas'] if r[4] == 'LI-01']; o = PT()[st['id']]
             reg('Mapa: troca registrada guarda o tempo com defeito', len(L) == 1 and 'Ficou 2 dias e 3 h com defeito' in L[0][9] and L[0][11] == 'Concluída' and o['st'] == 'ok' and len(o['hist']) == 1, (L[0][9] if L else 'sem registro'))
+            import datetime as _dt; _h=_dt.date.today(); _y=_h.year+3
+            reg('Troca de refletor: garantia do modelo (36 meses) e vida útil preenchidas sozinhas e gravadas com quem trocou e a data', len(L) == 1 and str(L[0][12]) == '36' and gm0 == '36' and vu == 1 and str(L[0][13]).startswith(str(_y)) and L[0][8] and L[0][1], f'garantia {L[0][12] if L else "-"} meses até {L[0][13] if L else "-"} (tela: {gat})')
             reg('Mapa: quem só lança marca e troca, mas não edita a planta', not tb and not [x for x in srv.ops if x.get('admin')] and not errs, '; '.join(errs[:2]))
             await f.locator('#fx').click(); await pg.wait_for_timeout(500); await foto('mapa8.png'); await ctx.close()
             srv.perfil = 'consultar'; ctx, pg, errs = await sessao(b, srv)
