@@ -260,7 +260,7 @@ cv.onpointerdown=e=>{cv.focus({preventScroll:true});cv.setPointerCapture(e.point
     drag={t:al.k==='perf'?'R':'r',l:sel.l,b:S.get(sel.id),o:S.get(sel.id),c:al,q};ini.pan=false;return}
    const s=al.o;if(al.k==='painel'){const k=[-1,1].find(k=>{const e=pontaP(s,k);return dist(e.x,e.y)<tol+6});if(k){drag={t:'e',k,b:s,q,o:s};ini.pan=false;return}}
    if(al.k==='perf'){const n=s.pts.findIndex(p=>dist(p.x,p.y)<tol+6);if(n>=0){drag={t:'v',n,b:s,q,o:s};ini.pan=false;return}}
-   if(al.k!=='perf'&&al.k!=='painel'&&dist(al.x,al.y)-5<tol){pega(sel);return}}
+   if(al.k!=='perf'&&al.k!=='painel'&&!['inter','quadro','sala'].includes(al.o?.k)&&dist(al.x,al.y)-5<tol){pega(sel);return}/* interruptor, quadro e nome de sala só se movem pela alça ✥: tocar neles move/aproxima o mapa */}
  }};
 cv.onpointermove=e=>{if(pt.has(e.pointerId))pt.set(e.pointerId,e);if(pinc&&pt.size===2){const[a,b]=[...pt.values()],r=cv.getBoundingClientRect(),d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x=(a.clientX+b.clientX)/2,y=(a.clientY+b.clientY)/2,v=V[pav];v.x-=(x-pinc.x)/v.z;v.y-=(y-pinc.y)/v.z;zoom(d/(pinc.d||1),x-r.left,y-r.top);pinc={d,x,y};return}
  const q=mundo(e);if(draft&&e.pointerType!=='touch'){hover=ajusta(q,draft.at(-1));pinta()}

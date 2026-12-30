@@ -366,6 +366,18 @@ async def principal():
                 await foto('mapa_sala.png')
             except Exception as e:
                 reg('Mapa: nome de sala', False, str(e).split('Call log')[0][:160])
+            # interruptor selecionado não pode sair do lugar ao arrastar/aproximar o mapa; só pela alça
+            try:
+                await f.locator('#t-inter').click(); await f.locator('#cv').click(position={'x': 230, 'y': 380}); await pg.wait_for_timeout(500)
+                await f.get_by_text('Cancelar').click(); await pg.wait_for_timeout(3800)
+                bb = await f.locator('#cv').bounding_box(); x, y = bb['x'] + 230, bb['y'] + 380
+                IP = lambda: [(o['x'], o['y']) for o in PT().values() if o.get('k') == 'inter'][-1]
+                a0 = IP(); await pg.mouse.move(x, y); await pg.mouse.down(); await pg.mouse.move(x + 60, y + 40, steps=8); await pg.mouse.up(); await pg.wait_for_timeout(3800); a1 = IP()
+                await pg.mouse.move(x + 60, y + 92); await pg.mouse.down(); await pg.mouse.move(x + 90, y + 112, steps=8); await pg.mouse.up(); await pg.wait_for_timeout(3800); a2 = IP()
+                reg('Mapa: interruptor selecionado não se move ao arrastar o mapa; só pela alça ✥', a0 == a1 and a2 != a1, f'{a0} → {a1} → {a2}')
+                await f.locator('#gp').click(); await pg.wait_for_timeout(200)
+            except Exception as e:
+                reg('Mapa: interruptor fixo ao arrastar o mapa', False, str(e).split('Call log')[0][:160])
             await f.locator('#fx').click(); await pg.wait_for_timeout(800)
             al = await pg.text_content('#ilAl'); await foto('mapa3.png')
             reg('Mapa: defeito gera alarme para a equipe', st['st'] == 'queimada' and st['desde'] and 'com defeito' in al and 'LI-01' in al or '5 lâmpadas' in al, al[:90])
