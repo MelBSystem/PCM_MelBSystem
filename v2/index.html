@@ -480,6 +480,9 @@ function confirmar(m){return window.confirm(m);}
 function podeLancar(){return S.user&&S.user.perfil!=='consultar';}
 /* usuários escolhidos pelo administrador para cadastrar peças e equipamentos novos (Config: perm:cadastro) */
 function cadNomes(){return cfg('perm:cadastro').split('|').map(x=>norm(x.trim())).filter(Boolean);}
+/* usuários escolhidos pelo administrador para editar a planta do mapa de iluminação (Config: perm:mapa) */
+function mapaNomes(){return cfg('perm:mapa').split('|').map(x=>norm(x.trim())).filter(Boolean);}
+function podeMapa(){return !!(S.user&&(isAdm()||(podeLancar()&&mapaNomes().indexOf(norm(S.user.nome))>=0)));}
 function podeCadastrar(){return !!(S.user&&(isAdm()||(podeLancar()&&cadNomes().indexOf(norm(S.user.nome))>=0)));}
 
 
@@ -2077,7 +2080,7 @@ const IL_PAV={sup:'superior',inf:'inferior'},IL_ST={ok:'Funcionando',queimada:'Q
 const ilumRuim=st=>!!IL_MOT[st];
 let _ilM={};
 function ilumItens(){if(!S.d||!S.d.abas)return [];const a=aba(PT_AB);if(_ilM.d===S.d&&_ilM.v===_eqVer&&_ilM.a===a)return _ilM.L;
-  const vi=new Set(),L=[];a.linhas.forEach(r=>{if(v(a,r,'Mapa')!==IL_MP)return;const id=String(r[0]);if(vi.has(id))return;try{const o=JSON.parse(v(a,r,'Observação'));if(!o||!o.k)return;o.id=id;vi.add(id);L.push(o);}catch(e){}});
+  const vi=new Set(),L=[];a.linhas.forEach(r=>{if(v(a,r,'Mapa')!==IL_MP||norm(v(a,r,'Ativo'))==='nao')return;const id=String(r[0]);if(vi.has(id))return;try{const o=JSON.parse(v(a,r,'Observação'));if(!o||!o.k)return;o.id=id;vi.add(id);L.push(o);}catch(e){}});
   _ilM={d:S.d,v:_eqVer,a,L};return L;}
 function ilumLamps(){const R=[];ilumItens().forEach(o=>{const setor='Abate · piso '+(IL_PAV[o.pav]||'');if(o.k==='perf')(o.lamps||[]).forEach(l=>R.push({o,l,setor,tag:o.nome+'/L'+String(l.n).padStart(2,'0')}));else if(o.k==='lamp')R.push({o,l:o,setor,tag:o.nome});});return R;}
 /* lâmpadas do mapa para as listas dos formulários de LED */
@@ -2095,13 +2098,14 @@ async function ilumGrava(L){
   if(!podeLancar())throw new Error('Seu usuário é só de consulta');
   const a=aba(PT_AB),tem=new Set(a.linhas.map(r=>String(r[0]))),novos=[];
   for(const [id,o] of L){
-    if(!o){if(tem.has(id))await enfileira({tipo:'excluir',aba:PT_AB,id,admin:true});continue;}
-    const c={'Região':o.pav?'Abate · piso '+IL_PAV[o.pav]:'','Descrição':o.nome||'','Observação':JSON.stringify(o)};
+    if(!o){if(tem.has(id)){if(!podeMapa())throw new Error('Seu usuário não edita a planta do mapa');/* só o administrador apaga linhas no servidor; quem tem permissão do mapa desativa a linha */
+      if(isAdm())await enfileira({tipo:'excluir',aba:PT_AB,id,admin:true});else await enfileira({tipo:'atualizar',aba:PT_AB,id,campos:{'Ativo':'Não'}});}continue;}
+    const c={'Região':o.pav?'Abate · piso '+IL_PAV[o.pav]:'','Descrição':o.nome||'','Ativo':'Sim','Observação':JSON.stringify(o)};
     if(tem.has(id))await enfileira({tipo:'atualizar',aba:PT_AB,id,campos:c});
     else novos.push(Object.assign({ID:id,Mapa:IL_MP,Ativo:'Sim'},c));
   }
-  if(!novos.length)return;if(!isAdm())throw new Error('Só o administrador cria itens no mapa');
-  for(let i=0;i<novos.length;i+=60)await enfileira({tipo:'incluirLote',aba:PT_AB,linhas:novos.slice(i,i+60),admin:true});
+  if(!novos.length)return;if(!podeMapa())throw new Error('Seu usuário não cria itens no mapa');
+  for(let i=0;i<novos.length;i+=60)await enfileira({tipo:'incluirLote',aba:PT_AB,linhas:novos.slice(i,i+60),admin:isAdm()});
 }
 async function ilumTrocada(x,dia,w){const at=ilumAcha(x.o.id,x.l===x.o?'':x.l.id);if(!at)return;const l=at.l,fim=ilumFim(l,dia),de=ilumRuim(l.st)&&l.desde?l.desde:fim;
   const nl=Object.assign({},l,{st:'ok',desde:null,hist:(l.hist||[]).concat({st:ilumRuim(l.st)?l.st:'ok',de,ate:fim}).slice(-30)});if(w)nl.w=String(w);
@@ -2130,7 +2134,7 @@ async function abreIlum(foco){if($('#ilumV'))return;_ilFoco=foco||null;
   const el=document.createElement('div');el.id='ilumV';el.className='esqv';el.innerHTML='<iframe src="iluminacao/" title="Mapa de iluminação"></iframe>';el.style.zoom=1/(parseFloat(getComputedStyle(document.documentElement).zoom)||1);document.body.appendChild(el);document.body.classList.add('mapon');}
 function ilumFecha(guarda){const el=$('#ilumV');if(!el)return;const some=()=>{el.remove();document.body.classList.remove('mapon');_ilF=_ilD=null;};if(guarda&&_ilD)Promise.resolve(_ilD()).then(some,some);else some();if(!guarda){render();ilumAlarme();}}
 window.PCM_ILUM={
-  ed:()=>isAdm()&&podeLancar(),marca:()=>!!podeLancar(),planta:ilumPlanta,itens:ilumItens,grava:ilumGrava,
+  ed:()=>podeMapa(),marca:()=>!!podeLancar(),planta:ilumPlanta,itens:ilumItens,grava:ilumGrava,
   estado:()=>({fila:S.fila,online:navigator.onLine}),foco:()=>_ilFoco,ouvir:(f,d)=>{_ilF=f;_ilD=d;},fecha:()=>ilumFecha(),
   troca:(id,l)=>formLed(null,{ilum:{id,l}}),
   semeia:async L=>{if(!navigator.onLine)throw new Error('Precisa de internet para carregar o mapa.');while(S.sync)await new Promise(k=>setTimeout(k,300));await baixaDados();if(!ilumItens().length)await ilumGrava(L.map(o=>[o.id,o]));}
@@ -2409,11 +2413,12 @@ function formUsuario(u,lista){
     '<label>'+(novo?'Senha':'Nova senha (deixe em branco para manter)')+'</label><input id="uS" class="f" type="text" autocomplete="new-password" placeholder="mínimo 4 caracteres">'+
     '<label>Perfil</label><select id="uP" class="f"'+(eu?' disabled':'')+'>'+PERFIS.map(([k,t])=>'<option value="'+k+'"'+(u.perfil===k?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'+
     '<label class="ckl" id="uCadL" style="display:flex;gap:10px;align-items:center;margin:12px 0 4px;font-weight:600"><input type="checkbox" id="uCad" style="width:22px;height:22px"'+(u.perfil==='administrador'||(!novo&&cadNomes().indexOf(norm(u.usuario))>=0)?' checked':'')+'> Pode cadastrar peças e equipamentos novos</label><div class="note" id="uCadN" style="margin-top:0">O administrador já pode sempre. Quem é só de consulta não cadastra.</div>'+
+    '<label class="ckl" style="display:flex;gap:10px;align-items:center;margin:12px 0 4px;font-weight:600"><input type="checkbox" id="uMap" style="width:22px;height:22px"'+(u.perfil==='administrador'||(!novo&&mapaNomes().indexOf(norm(u.usuario))>=0)?' checked':'')+'> Pode editar a planta do mapa de iluminação</label><div class="note" style="margin-top:0">Incluir e mexer em perfilados, lâmpadas, paredes, interruptores e nomes de sala.</div>'+
     '<label>Situação</label><select id="uA" class="f"'+(eu?' disabled':'')+'><option value="1"'+(u.ativo?' selected':'')+'>Ativo</option><option value="0"'+(u.ativo?'':' selected')+'>Desativado</option></select>'+
     (eu?'<div class="note">Você não pode desativar nem rebaixar o seu próprio usuário.</div>':'')+
     '<div class="btns"><button class="btn p" id="uSv">'+(novo?'Cadastrar':'Salvar')+'</button></div>');
   $('#uVolta').onclick=()=>telaUsuarios(lista);
-  const cadUi=()=>{const pf=$('#uP').value;const c=$('#uCad');c.disabled=pf!=='lançar';if(pf==='administrador')c.checked=true;if(pf==='consultar')c.checked=false;};$('#uP').onchange=cadUi;cadUi();
+  const cadUi=()=>{const pf=$('#uP').value;for(const c of [$('#uCad'),$('#uMap')]){c.disabled=pf!=='lançar';if(pf==='administrador')c.checked=true;if(pf==='consultar')c.checked=false;}};$('#uP').onchange=cadUi;cadUi();
   $('#uSv').onclick=async()=>{
     const d={usuario:novo?$('#uN').value.trim():u.usuario,senha:$('#uS').value.trim(),perfil:$('#uP').value,ativo:$('#uA').value==='1',novo};
     if(!d.usuario){toast('Informe o ID');return;}
@@ -2424,6 +2429,8 @@ function formUsuario(u,lista){
     try{const l=await api('salvarUsuario',{dados:d});
       const quer=d.perfil==='lançar'&&$('#uCad').checked;let L2=cfg('perm:cadastro').split('|').map(x=>x.trim()).filter(Boolean).filter(x=>norm(x)!==norm(d.usuario));if(quer)L2.push(d.usuario);const nv=L2.sort((a,b)=>a.localeCompare(b,'pt')).join('|');
       if(nv!==cfg('perm:cadastro')){await enfileira({tipo:'config',chave:'perm:cadastro',valor:nv});const a=aba(CFG_AB);const r=a.linhas.find(x=>String(x[0])==='perm:cadastro');if(r)r[1]=nv;else a.linhas.push(['perm:cadastro',nv]);}
+      {const qm=d.perfil==='lançar'&&$('#uMap').checked;let M=cfg('perm:mapa').split('|').map(x=>x.trim()).filter(Boolean).filter(x=>norm(x)!==norm(d.usuario));if(qm)M.push(d.usuario);const nm=M.sort((a,b)=>a.localeCompare(b,'pt')).join('|');
+       if(nm!==cfg('perm:mapa')){await enfileira({tipo:'config',chave:'perm:mapa',valor:nm});const a=aba(CFG_AB);const r=a.linhas.find(x=>String(x[0])==='perm:mapa');if(r)r[1]=nm;else a.linhas.push(['perm:mapa',nm]);}}
       toast(novo?'Usuário cadastrado':'Usuário atualizado');telaUsuarios(l);}
     catch(e){toast(e.message);$('#uSv').disabled=false;}
   };

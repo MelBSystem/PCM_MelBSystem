@@ -350,6 +350,23 @@ async def principal():
             await f.locator('#cv').wait_for(timeout=20000); await pg.wait_for_timeout(5000)
             I = PT(); reg('Mapa: carrega o piso superior na planilha', len(I) > 90 and not errs, f'{len(I)} itens ' + '; '.join(errs[:2]))
             await foto('mapa1.png')
+            # nome de sala: tamanho real, cabe entre as paredes da planta
+            try:
+                fr = [x for x in pg.frames if 'iluminacao' in x.url][0]
+                r = await fr.evaluate("()=>{const i={id:'t',pav:'sup',x:1797.3,y:2792.1},L=['SALA DE FACAS'],c=_ilT.caixa(i),fs=_ilT.salaFs(i,L),m=document.createElement('canvas').getContext('2d');m.font='600 100px Barlow,sans-serif';return{w:c&&c.w,tw:m.measureText(L[0]).width/100*fs}}")
+                reg('Mapa: nome da sala cabe na largura da sala (acha as paredes da planta)', r['w'] and 150 < r['w'] < 800 and 0 < r['tw'] <= r['w'] * .81, str(r))
+            except Exception as e:
+                reg('Mapa: nome da sala cabe na largura da sala', False, str(e).split('Call log')[0][:160])
+            # apagar um trecho de parede da planta original (ex.: corredor novo)
+            try:
+                await f.locator('#t-apaga').click(); await f.locator('#cv').click(position={'x': 300, 'y': 300}); await f.locator('#cv').click(position={'x': 380, 'y': 300})
+                await pg.wait_for_timeout(4000)
+                AP = [o for o in PT().values() if o.get('ap')]
+                await foto('mapa_apaga.png')
+                reg('Mapa: apagar trecho de parede da planta original (cobre com a cor do piso)', len(AP) == 1 and str(AP[0].get('cor', '')).startswith('#') and len(AP[0]['cor']) == 7 and AP[0]['larg'] > 0, str(AP[:1])[:160])
+                await f.locator('#gp').click(); await pg.wait_for_timeout(300)
+            except Exception as e:
+                reg('Mapa: apagar trecho de parede da planta original', False, str(e).split('Call log')[0][:160])
             # piso inferior: criar lâmpada pelo app
             await f.locator('#p-inf').click(); await f.locator('#t-lamp').click(); await f.locator('#cv').click(position={'x': 190, 'y': 330})
             await pg.wait_for_timeout(1500); await foto('mapa2.png'); await pg.wait_for_timeout(3500)
@@ -401,6 +418,23 @@ async def principal():
             reg('Troca de refletor: garantia do modelo (36 meses) e vida útil preenchidas sozinhas e gravadas com quem trocou e a data', len(L) == 1 and str(L[0][12]) == '36' and gm0 == '36' and vu == 1 and str(L[0][13]).startswith(str(_y)) and L[0][8] and L[0][1], f'garantia {L[0][12] if L else "-"} meses até {L[0][13] if L else "-"} (tela: {gat})')
             reg('Mapa: quem só lança marca e troca, mas não edita a planta', not tb and not [x for x in srv.ops if x.get('admin')] and not errs, '; '.join(errs[:2]))
             await f.locator('#fx').click(); await pg.wait_for_timeout(500); await foto('mapa8.png'); await ctx.close()
+            # usuário "lançar" escolhido pelo administrador para editar a planta (Config perm:mapa)
+            try:
+                cf = srv.A['Config app']; cf['linhas'] = [r for r in cf['linhas'] if r[0] != 'perm:mapa'] + [['perm:mapa', 'Claudio', '']]
+                srv.perfil = 'lançar'; srv.usuario = 'Claudio'; srv.ops.clear(); ctx, pg, errs = await sessao(b, srv)
+                await pg.click('nav.tabs .nb[data-t="led"]'); await pg.click('#ledMapa')
+                f = pg.frame_locator('#ilumV iframe'); await f.locator('#cv').wait_for(timeout=40000); await pg.wait_for_timeout(1500)
+                tb2 = await f.locator('#tb').is_visible()
+                await f.locator('#t-sala').click(); await f.locator('#cv').click(position={'x': 150, 'y': 500}); await pg.wait_for_timeout(400)
+                await f.locator('#f-nome').fill('Sala do Claudio'); await f.locator('#f-nome').dispatch_event('change'); await pg.wait_for_timeout(3800)
+                sid = [k for k, o in PT().items() if o.get('nome') == 'Sala do Claudio']
+                await f.locator('#pn [data-a="exclui"]').click(); await pg.wait_for_timeout(3800)
+                lin = [r for r in srv.A['Pontos iluminação']['linhas'] if sid and r[0] == sid[0]]
+                rec = [x for x in srv.ops if x.get('erro')]
+                reg('Mapa: usuário com permissão do mapa edita a planta (cria e apaga sem precisar ser administrador)', tb2 and len(sid) == 1 and lin and str(lin[0][8]) == 'Não' and not [x for x in srv.ops if x.get('admin')] and not errs, f'barra={tb2} sala={sid} ativo={lin[0][8] if lin else "-"} {errs[:1]}')
+                await ctx.close()
+            except Exception as e:
+                reg('Mapa: usuário com permissão do mapa edita a planta', False, str(e).split('Call log')[0][:160])
             srv.perfil = 'consultar'; ctx, pg, errs = await sessao(b, srv)
             await pg.click('#ilVer'); await pg.locator('.card[data-il]').first.click(); tr = await pg.locator('#ilOk').count(); await pg.click('#ilMp')
             f = pg.frame_locator('#ilumV iframe'); await f.locator('#gp').wait_for(timeout=40000)
